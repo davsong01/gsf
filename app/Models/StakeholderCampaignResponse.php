@@ -17,4 +17,9 @@ class StakeholderCampaignResponse extends Model
     {
         return $this->belongsTo(StakeholderCampaign::class, 'campaign_id');
     }
+
+    public function stakeholder()
+    {
+        return $this->belongsTo(Stakeholder::class);
+    }
 }

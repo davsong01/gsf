@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\StakeholderCampaign;
+use App\Models\Stakeholder;
 use App\Models\Chapter;
 use App\Models\Field;
 use App\Models\StakeholderDesignation;
@@ -24,17 +25,125 @@ class StakeholderCampaignController extends Controller
         return view('admin.stakeholder-campaigns.index', compact('campaigns'));
     }
 
-    public function responses(StakeholderCampaign $campaign)
+    public function responses(Request $request, StakeholderCampaign $campaign)
     {
         $this->authorizeCampaignManagement();
 
         $campaignQuestions = $campaign->questions()->get()->keyBy('slug');
-        $responses = $campaign->responses()
+        $requiredQuestionSlugs = $campaignQuestions
+            ->filter(fn ($question) => (bool) $question->is_required)
+            ->pluck('slug')
+            ->all();
+        $nameQuestionSlug = $campaignQuestions->first(fn ($question) => str_contains(strtolower($question->label), 'name'))?->slug;
+        $emailQuestionSlug = $campaignQuestions->first(fn ($question) => str_contains(strtolower($question->label), 'email'))?->slug;
+        $phoneQuestionSlug = $campaignQuestions->first(fn ($question) => str_contains(strtolower($question->label), 'phone'))?->slug;
+        $filters = collect(['name', 'email', 'phone', 'field', 'zone', 'chapter', 'designation'])
+            ->mapWithKeys(fn ($key) => [$key => trim((string) $request->query($key, ''))])
+            ->all();
+
+        $activeStakeholderQuery = Stakeholder::where('status', 'active');
+        $this->applyStakeholderFilters($activeStakeholderQuery, $filters);
+        $activeStakeholderIds = $activeStakeholderQuery->pluck('id');
+        $activeStakeholders = $activeStakeholderIds->count();
+
+        $filteredResponses = $campaign->responses()->with('stakeholder')
+            ->when($filters['name'] !== '', function ($query) use ($filters, $nameQuestionSlug) {
+                $query->where(function ($query) use ($filters, $nameQuestionSlug) {
+                    $query->whereHas('stakeholder', fn ($stakeholder) => $stakeholder->where('name', 'like', '%' . $filters['name'] . '%'));
+                    if ($nameQuestionSlug) $query->orWhere("answers->{$nameQuestionSlug}", 'like', '%' . $filters['name'] . '%');
+                });
+            })
+            ->when($filters['email'] !== '', function ($query) use ($filters, $emailQuestionSlug) {
+                $query->where(function ($query) use ($filters, $emailQuestionSlug) {
+                    $query->whereHas('stakeholder', fn ($stakeholder) => $stakeholder->where('email', 'like', '%' . $filters['email'] . '%'));
+                    if ($emailQuestionSlug) $query->orWhere("answers->{$emailQuestionSlug}", 'like', '%' . $filters['email'] . '%');
+                });
+            })
+            ->when($filters['phone'] !== '', function ($query) use ($filters, $phoneQuestionSlug) {
+                $query->where(function ($query) use ($filters, $phoneQuestionSlug) {
+                    $query->whereHas('stakeholder', fn ($stakeholder) => $stakeholder->where('phone', 'like', '%' . $filters['phone'] . '%'));
+                    if ($phoneQuestionSlug) $query->orWhere("answers->{$phoneQuestionSlug}", 'like', '%' . $filters['phone'] . '%');
+                });
+            });
+
+        foreach ([
+            'field' => ['relation' => 'field', 'answer' => '__field'],
+            'zone' => ['relation' => 'zone', 'answer' => '__zone'],
+            'chapter' => ['relation' => 'chapter', 'answer' => '__chapter'],
+            'designation' => ['relation' => 'designation', 'answer' => '__designation'],
+        ] as $filter => $definition) {
+            if ($filters[$filter] === '') continue;
+            $filteredResponses->where(function ($query) use ($filters, $filter, $definition) {
+                $query->whereHas('stakeholder.' . $definition['relation'], fn ($related) => $related->where('name', 'like', '%' . $filters[$filter] . '%'))
+                    ->orWhere("answers->{$definition['answer']}", 'like', '%' . $filters[$filter] . '%');
+            });
+        }
+
+        $filteredResponseRows = (clone $filteredResponses)->get(['id', 'answers', 'stakeholder_id']);
+        $responseStats = $filteredResponseRows
+            ->reduce(function (array $stats, $response) use ($requiredQuestionSlugs) {
+                $stats['submitted']++;
+                $answers = $response->answers ?? [];
+                $isComplete = collect($requiredQuestionSlugs)->every(function ($slug) use ($answers) {
+                    $answer = data_get($answers, $slug);
+
+                    return is_array($answer) ? count(array_filter($answer, fn ($value) => filled($value))) > 0 : filled($answer);
+                });
+
+                if ($isComplete) {
+                    $stats['complete']++;
+                } else {
+                    $stats['incomplete']++;
+                }
+
+                return $stats;
+            }, ['submitted' => 0, 'complete' => 0, 'incomplete' => 0]);
+        $filledStakeholders = $filteredResponseRows->pluck('stakeholder_id')->filter()
+            ->intersect($activeStakeholderIds)->unique()->count();
+        $estimatedNotResponded = max(0, $activeStakeholders - $filledStakeholders);
+        $responseRate = $activeStakeholders > 0
+            ? min(100, round(($filledStakeholders / $activeStakeholders) * 100))
+            : 0;
+        $responses = $filteredResponses
             ->latest('submitted_at')
             ->latest('id')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('admin.stakeholder-campaigns.responses', compact('campaign', 'campaignQuestions', 'responses'));
+        return view('admin.stakeholder-campaigns.responses', compact(
+            'campaign',
+            'campaignQuestions',
+            'responses',
+            'responseStats',
+            'filledStakeholders',
+            'activeStakeholders',
+            'estimatedNotResponded',
+            'responseRate',
+            'filters',
+            'nameQuestionSlug',
+            'emailQuestionSlug',
+            'phoneQuestionSlug'
+        ));
+    }
+
+    protected function applyStakeholderFilters($query, array $filters): void
+    {
+        foreach (['name', 'email', 'phone'] as $column) {
+            if ($filters[$column] !== '') {
+                $query->where($column, 'like', '%' . $filters[$column] . '%');
+            }
+        }
+
+        foreach ([
+            'field' => 'field',
+            'zone' => 'zone',
+            'chapter' => 'chapter',
+            'designation' => 'designation',
+        ] as $filter => $relation) {
+            if ($filters[$filter] !== '') {
+                $query->whereHas($relation, fn ($related) => $related->where('name', 'like', '%' . $filters[$filter] . '%'));
+            }
+        }
     }
 
     public function exportResponses(StakeholderCampaign $campaign)
@@ -220,7 +329,11 @@ class StakeholderCampaignController extends Controller
             }
         }
 
-        $campaign->responses()->create(['answers' => $answers, 'submitted_at' => now()]);
+        $campaign->responses()->create([
+            'answers' => $answers,
+            'submitted_at' => now(),
+            'stakeholder_id' => $this->resolveStakeholderId($questions, $answers, $validated['campaign_options'] ?? []),
+        ]);
 
         return redirect()->route('campaigns.public.show', $campaign->slug)
             ->with('campaign_success', 'Your response has been submitted. Thank you.');
@@ -231,6 +344,47 @@ class StakeholderCampaignController extends Controller
         return collect($question->options ?? [])->map(function ($option) {
             return is_array($option) ? ($option['value'] ?? $option['label'] ?? null) : $option;
         })->filter(fn ($value) => $value !== null)->values()->all();
+    }
+
+    protected function resolveStakeholderId($questions, array $answers, array $campaignOptions): ?int
+    {
+        $identity = [];
+        foreach ($questions as $question) {
+            $label = strtolower(trim((string) $question->label));
+            $column = match (true) {
+                str_contains($label, 'email') => 'email',
+                str_contains($label, 'phone') => 'phone',
+                str_contains($label, 'name') => 'name',
+                default => null,
+            };
+            $value = data_get($answers, $question->slug);
+            if ($column && filled($value)) {
+                $identity[$column] = trim((string) $value);
+            }
+        }
+
+        if (! $identity) {
+            return null;
+        }
+
+        $query = DB::table('stakeholders')->where('status', 'active')->whereNull('deleted_at');
+        foreach ($identity as $column => $value) {
+            $query->where($column, $value);
+        }
+        foreach ([
+            'field_id' => 'field_id',
+            'zone_id' => 'zone_id',
+            'chapter_id' => 'chapter_id',
+            'designation_id' => 'designation_id',
+        ] as $input => $column) {
+            if (! empty($campaignOptions[$input])) {
+                $query->where($column, $campaignOptions[$input]);
+            }
+        }
+
+        $matches = $query->limit(2)->pluck('id');
+
+        return $matches->count() === 1 ? (int) $matches->first() : null;
     }
 
     public function create()
