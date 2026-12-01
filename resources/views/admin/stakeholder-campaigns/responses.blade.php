@@ -88,7 +88,17 @@
                     @foreach(['name' => 'Name', 'email' => 'Email', 'phone' => 'Phone', 'field' => 'Field', 'zone' => 'Zone', 'chapter' => 'Chapter', 'designation' => 'Designation'] as $filter => $label)
                         <div>
                             <label for="campaign-filter-{{ $filter }}">{{ $label }}</label>
-                            <input id="campaign-filter-{{ $filter }}" class="form-control" type="search" name="{{ $filter }}" value="{{ $filters[$filter] }}" placeholder="Search {{ strtolower($label) }}">
+                            @if($filter === 'field' || $filter === 'zone')
+                                @php($filterOptions = $filter === 'field' ? $fields : $zones)
+                                <select id="campaign-filter-{{ $filter }}" class="form-control" name="{{ $filter }}">
+                                    <option value="">All {{ strtolower($label) }}s</option>
+                                    @foreach($filterOptions as $option)
+                                        <option value="{{ $option->id }}" @selected((string) $filters[$filter] === (string) $option->id)>{{ $option->name }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input id="campaign-filter-{{ $filter }}" class="form-control" type="search" name="{{ $filter }}" value="{{ $filters[$filter] }}" placeholder="Search {{ strtolower($label) }}">
+                            @endif
                         </div>
                     @endforeach
                     <div class="campaign-response-filters__actions">

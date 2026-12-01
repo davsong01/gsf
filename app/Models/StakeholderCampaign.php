@@ -16,6 +16,7 @@ class StakeholderCampaign extends Model
         'enable_zone_options' => 'boolean',
         'enable_chapter_option' => 'boolean',
         'enable_designation_options' => 'boolean',
+        'audiences' => 'array',
     ];
 
     public function questions()

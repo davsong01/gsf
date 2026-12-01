@@ -13,6 +13,7 @@
 @section('content')
 @php
     $selectedQuestions = old('question_ids', $campaign->exists ? $campaign->questions->pluck('id')->all() : []);
+    $selectedAudiences = old('audiences', $campaign->audiences ?: ['all_stakeholders']);
     $dateValue = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('Y-m-d\TH:i') : '';
 @endphp
 
@@ -94,7 +95,22 @@
             </section>
 
             <section class="card">
-                <div class="card-header"><div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">02</span><div><h2>Schedule and status</h2><p>Choose when responses are accepted and when the event takes place.</p></div></div></div>
+                <div class="card-header"><div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">02</span><div><h2>Campaign audience</h2><p>Select one or more stakeholder groups included in this campaign.</p></div></div></div>
+                <div class="card-body">
+                    <label class="form-label" for="campaignAudiences">Audience groups</label>
+                    <select id="campaignAudiences" name="audiences[]" class="form-select" multiple required data-placeholder="Choose one or more audiences">
+                        @foreach($audienceOptions as $value => $label)
+                            <option value="{{ $value }}" @selected(in_array($value, (array) $selectedAudiences, true))>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted d-block mt-2">This selection sets the stakeholder population used for campaign response totals. “All Stakeholders” includes every active stakeholder and overrides narrower groups if selected.</small>
+                    @error('audiences')<small class="campaign-editor-error">{{ $message }}</small>@enderror
+                    @error('audiences.*')<small class="campaign-editor-error">{{ $message }}</small>@enderror
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header"><div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">03</span><div><h2>Schedule and status</h2><p>Choose when responses are accepted and when the event takes place.</p></div></div></div>
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-lg-6 campaign-editor-field">
@@ -126,7 +142,7 @@
             </section>
 
             <section class="card">
-                <div class="card-header"><div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">03</span><div><h2>Frontend options</h2><p>Add optional placement fields to the public form.</p></div></div></div>
+                <div class="card-header"><div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">04</span><div><h2>Frontend options</h2><p>Add optional placement fields to the public form.</p></div></div></div>
                 <div class="card-body">
                     <div class="campaign-option-grid">
                         @foreach([
@@ -146,7 +162,7 @@
 
             <section class="card">
                 <div class="card-header">
-                    <div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">04</span><div><h2>Question items</h2><p>Choose and order the questions shown on the public form.</p></div></div>
+                    <div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">05</span><div><h2>Question items</h2><p>Choose and order the questions shown on the public form.</p></div></div>
                 </div>
                 <div class="card-body">
                     <small class="text-muted">Drag the grip to change the public order. Each question can only be used once.</small>
@@ -182,6 +198,11 @@
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const audienceSelect = document.getElementById('campaignAudiences');
+    if (audienceSelect && window.jQuery && jQuery.fn.select2) {
+        jQuery(audienceSelect).select2({ width: '100%', placeholder: audienceSelect.dataset.placeholder, closeOnSelect: false });
+    }
+
     const questionData = JSON.parse(document.getElementById('campaignQuestionData').textContent || '[]');
     const initialIds = JSON.parse(document.getElementById('selectedCampaignQuestionData').textContent || '[]');
     const list = document.getElementById('campaignQuestionList');
