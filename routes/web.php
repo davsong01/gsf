@@ -395,6 +395,7 @@ Route::middleware(['auth', 'SwitchUser'])->group(function () {
     });
     Route::get('campaigns/{campaign}/responses/export', [StakeholderCampaignController::class, 'exportResponses'])->name('campaigns.responses.export');
     Route::get('campaigns/{campaign}/responses', [StakeholderCampaignController::class, 'responses'])->name('campaigns.responses');
+    Route::delete('campaigns/{campaign}/responses/{response}', [StakeholderCampaignController::class, 'deleteResponse'])->whereNumber('response')->name('campaigns.responses.destroy');
     Route::post('campaigns/{campaign}/duplicate', [StakeholderCampaignController::class, 'duplicate'])->name('campaigns.duplicate');
     Route::resource('campaigns', StakeholderCampaignController::class)->except(['show']);
 

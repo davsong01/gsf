@@ -64,6 +64,7 @@
                 </div>
             </div>
             <div class="card-body">
+                @include('includes.alerts')
                 <div class="campaign-responses-stats">
                     <div class="campaign-responses-stat">
                         <span class="campaign-responses-stat__icon"><i class="fa fa-users"></i></span>
@@ -125,6 +126,7 @@
                                         @continue(in_array($question->slug, [$nameQuestionSlug, $emailQuestionSlug, $phoneQuestionSlug], true))
                                         <th>{{ $question->label }}</th>
                                     @endforeach
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -145,6 +147,13 @@
                                             @php($answer = data_get($answers, $question->slug))
                                             <td class="campaign-responses-table__answer">{{ is_array($answer) ? collect($answer)->map(fn ($value) => is_scalar($value) ? $value : json_encode($value))->implode(', ') : (filled($answer) ? $answer : '—') }}</td>
                                         @endforeach
+                                        <td>
+                                            <form method="POST" action="{{ route('campaigns.responses.destroy', [$campaign, $response->id]) }}" onsubmit="return confirm('Permanently delete this campaign response? Any submitted nominations will be kept.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete response</button>
+                                            </form>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>

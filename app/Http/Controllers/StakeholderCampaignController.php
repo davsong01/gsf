@@ -148,6 +148,24 @@ class StakeholderCampaignController extends Controller
         ));
     }
 
+    public function deleteResponse(StakeholderCampaign $campaign, int $response)
+    {
+        $this->authorizeCampaignManagement();
+        DB::transaction(function () use ($campaign, $response) {
+            $submission = $campaign->responses()->lockForUpdate()->findOrFail($response);
+            // Keep submitted nomination history when its campaign registration
+            // is deleted, including on databases imported without foreign keys.
+            if (\Illuminate\Support\Facades\Schema::hasTable('nomination_credentials')) {
+                DB::table('nomination_credentials')->where('campaign_response_id', $submission->id)
+                    ->update(['campaign_response_id' => null]);
+            }
+            $submission->delete();
+        });
+
+        return redirect()->route('campaigns.responses', $campaign)
+            ->with('message', 'Campaign response deleted. Any submitted nominations have been preserved.');
+    }
+
     protected function applyNameSearch($query, string $search, ?string $nameQuestionSlug): void
     {
         foreach (preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) as $term) {
