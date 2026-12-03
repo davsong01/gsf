@@ -42,6 +42,10 @@
             @if($errors->any())<div class="site-contact-card__feedback site-contact-card__feedback--error" role="alert"><strong>Please check these fields:</strong><ul>@foreach(['name' => 'Your name', 'email' => 'Email address', 'subject' => 'Subject', 'message' => 'Message', 'security_answer' => 'Security question'] as $field => $label)@if($errors->has($field))<li>{{ $label }}: {{ $errors->first($field) }}</li>@endif @endforeach</ul></div>@endif
             <form action="{{ route('about.contact.submit') }}" method="POST">
                 @csrf
+                <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;" tabindex="-1">
+                    <label for="contact-website">Leave this field empty</label>
+                    <input id="contact-website" name="website" type="text" value="" autocomplete="off" tabindex="-1">
+                </div>
                 <div class="site-contact-card__row">
                     <div><label for="contact-name">Your name</label><input id="contact-name" name="name" value="{{ old('name') }}" maxlength="120" autocomplete="name" required @class(['is-invalid' => $errors->has('name')]) @if($errors->has('name'))aria-invalid="true" aria-describedby="contact-name-error"@endif>@error('name')<small id="contact-name-error" class="site-contact-card__error">{{ $message }}</small>@enderror</div>
                     <div><label for="contact-email">Email address</label><input id="contact-email" name="email" type="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" required @class(['is-invalid' => $errors->has('email')]) @if($errors->has('email'))aria-invalid="true" aria-describedby="contact-email-error"@endif>@error('email')<small id="contact-email-error" class="site-contact-card__error">{{ $message }}</small>@enderror</div>

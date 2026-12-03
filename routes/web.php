@@ -395,6 +395,7 @@ Route::middleware(['auth', 'SwitchUser'])->group(function () {
     });
     Route::get('campaigns/{campaign}/responses/export', [StakeholderCampaignController::class, 'exportResponses'])->name('campaigns.responses.export');
     Route::get('campaigns/{campaign}/responses', [StakeholderCampaignController::class, 'responses'])->name('campaigns.responses');
+    Route::post('campaigns/{campaign}/duplicate', [StakeholderCampaignController::class, 'duplicate'])->name('campaigns.duplicate');
     Route::resource('campaigns', StakeholderCampaignController::class)->except(['show']);
 
     // Official
@@ -907,6 +908,22 @@ Route::get('/admin-protected-files/{file}', fn ($file) => app(FileUploadService:
 Route::redirect('/blog', '/news', 301)->name('blog.legacy.index');
 Route::get('/blog/{slug}', fn (string $slug) => redirect()->route('blog.show', $slug, 301))
     ->where('slug', '[^/]+')->name('blog.legacy.show');
+
+// Nomination management supports both account and stakeholder permissions.
+Route::controller(\App\Http\Controllers\NominationController::class)->group(function () {
+    Route::get('/nominations', 'index')->name('nominations.index');
+    Route::get('/nominations/create', 'create')->name('nominations.create');
+    Route::post('/nominations', 'store')->name('nominations.store');
+    Route::post('/nominations/{nomination}/duplicate', 'duplicate')->name('nominations.duplicate');
+    Route::get('/nominations/{nomination}/edit', 'edit')->name('nominations.edit');
+    Route::put('/nominations/{nomination}', 'update')->name('nominations.update');
+    Route::get('/nominations/{nomination}/results', 'results')->name('nominations.results');
+    Route::get('/nominations/{nomination}/results/export', 'exportSummary')->name('nominations.summary.export');
+    Route::get('/nominations/{nomination}/participants/{credential}', 'participant')->whereNumber('credential')->name('nominations.participant');
+    Route::delete('/nominations/{nomination}/participants/{credential}/submission', 'deleteSubmission')->whereNumber('credential')->name('nominations.submission.destroy');
+    Route::get('/nominate/{slug}', 'show')->middleware('throttle:30,1')->name('nominations.public');
+    Route::post('/nominate/{slug}', 'submit')->middleware('throttle:10,1')->name('nominations.submit');
+});
 
 // Preserve original WordPress article URLs after import.
 Route::get('/{legacyPath}', function (string $legacyPath) {

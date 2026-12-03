@@ -148,6 +148,7 @@ class HomeController extends Controller
         $firstNumber = random_int(2, 9);
         $secondNumber = random_int(1, 8);
         session(['contact_security_answer' => (string) ($firstNumber + $secondNumber)]);
+        session(['contact_form_rendered_at' => now()->timestamp]);
         $securityQuestion = $firstNumber . ' + ' . $secondNumber;
 
         return view('frontend.site.about.contact', compact('siteSettings', 'securityQuestion'));
@@ -161,7 +162,25 @@ class HomeController extends Controller
             'subject' => ['required', 'string', 'max:160'],
             'message' => ['required', 'string', 'max:5000'],
             'security_answer' => ['required', 'integer'],
+            'website' => ['nullable', 'string', 'max:255'],
         ]);
+
+        // Silently discard likely automated submissions. The honeypot catches
+        // basic bots; a short completion time and excessive links catch bots
+        // that can answer the visible arithmetic question.
+        $formRenderedAt = (int) session('contact_form_rendered_at', 0);
+        $submittedAt = now()->timestamp;
+        $linkCount = preg_match_all('/(?:https?:\/\/|www\.)|<a\b/i', $data['message'].$data['subject']);
+        $looksAutomated = filled($request->input('website'))
+            || $formRenderedAt === 0
+            || ($submittedAt - $formRenderedAt) < 3
+            || ($linkCount !== false && $linkCount > 4);
+
+        if ($looksAutomated) {
+            session()->forget(['contact_security_answer', 'contact_form_rendered_at']);
+
+            return back()->with('contact_success', 'Your message has been sent. Thank you for reaching out.');
+        }
 
         $expectedAnswer = (string) session('contact_security_answer', '');
         $providedAnswer = trim((string) $data['security_answer']);
@@ -169,6 +188,7 @@ class HomeController extends Controller
             return back()->withErrors(['security_answer' => 'The answer is incorrect. Please try again.'])->withInput();
         }
         session()->forget('contact_security_answer');
+        session()->forget('contact_form_rendered_at');
 
         $siteSettings = GeneralSetting::first();
         $recipient = $siteSettings?->site_contact_email ?: $siteSettings?->official_email;
@@ -401,21 +421,7 @@ class HomeController extends Controller
 
     public function nec()
     {
-        $nec = Stakeholder::with(['designation', 'role'])
-            ->where('status', 'active')
-            ->whereDoesntHave('role', function ($query) {
-                $query->where('slug', 'chapter-representative');
-            })
-            ->get()
-            ->sortBy(function (Stakeholder $stakeholder) {
-                return sprintf(
-                    '%05d-%02d-%s',
-                    $stakeholder->designation?->order ?? 99999,
-                    $stakeholder->role_id,
-                    mb_strtolower($stakeholder->name)
-                );
-            })
-            ->values();
+        $nec = app(\App\Services\StakeholderDirectoryService::class)->leaders();
 
         return view('frontend.site.leaders.nec', compact('nec'));
     }

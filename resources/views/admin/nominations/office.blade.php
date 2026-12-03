@@ -1,0 +1,7 @@
+<div class="border rounded p-3 mb-3">
+<input type="hidden" name="offices[{{ $i }}][id]" value="{{ $office['id'] ?? '' }}">
+<div class="form-group"><label>Office title (include its zone or field)</label><input class="form-control" name="offices[{{ $i }}][title]" value="{{ $office['title'] ?? '' }}" placeholder="Zonal Pastor — Lagos Zone" required></div>
+<div class="form-group"><label>Current occupant</label><select class="form-control" name="offices[{{ $i }}][incumbent_id]"><option value="">Vacant office</option>@foreach($stakeholders as $person)<option value="{{ $person->id }}" @selected(($office['incumbent_id'] ?? null)==$person->id)>{{ $person->name }} — {{ $person->designation?->name }} {{ $person->zone?->name ?: $person->field?->name }}</option>@endforeach</select></div>
+<div class="form-group"><label>Allowed nominees (hold Ctrl / Cmd to select multiple)</label><select class="form-control" multiple size="6" name="offices[{{ $i }}][candidate_ids][]" required>@foreach($stakeholders as $person)<option value="{{ $person->id }}" @selected(in_array($person->id,$office['candidate_ids'] ?? []))>{{ $person->name }} — {{ $person->designation?->name }} {{ $person->zone?->name ?: $person->field?->name }}</option>@endforeach</select></div>
+@if(empty($office['id']))<button type="button" class="btn btn-sm btn-outline-danger" onclick="this.parentElement.remove()">Remove office</button>@endif
+</div>

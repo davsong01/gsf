@@ -317,6 +317,23 @@
     .btn-soft-primary { min-height:39px; padding:9px 15px; border-radius:8px; color:#4c3617; background:#f2d18b; border-color:#f2d18b; font-size:11px; font-weight:850; }
     .btn-soft-primary:hover { color:#4c3617; background:#ffdda0; border-color:#ffdda0; }
     @media(max-width:760px) { .permission-toolbar { grid-template-columns:1fr; }.permission-tools { align-items:flex-start; flex-direction:column; }.permission-list { grid-template-columns:1fr; }.glass-card .card-body { padding:16px; } }
+
+    #permissionGroups > .row { row-gap:12px; }
+    .permission-module { margin-bottom:12px; }
+    details.permission-card { height:auto; overflow:hidden; }
+    summary.permission-card-header { display:flex; justify-content:space-between; align-items:center; cursor:pointer; list-style:none; gap:16px; }
+    summary.permission-card-header::-webkit-details-marker { display:none; }
+    summary.permission-card-header::before { content:'▸'; font-size:17px; color:#64778b; }
+    details[open] > summary.permission-card-header::before { content:'▾'; }
+    summary.permission-card-header > div:first-of-type { flex:1; }
+    .child-block { margin:8px 12px; padding:10px 12px; border-left:0; }
+    .child-block > .d-flex { margin-bottom:0!important; }
+    .child-block > .d-flex > .permission-badge { display:none; }
+    .permission-group { padding:9px; margin-top:8px; }
+    .permission-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .permission-item { min-height:34px; }
+    @media(max-width:1000px) { .permission-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:600px) { .permission-list { grid-template-columns:1fr; } }
 </style>
 @endsection
 
@@ -357,7 +374,9 @@
 
     $orderedMenus = $permissions->sortBy(fn ($menu) => $menu['menu_order'] ?? 0)->values();
 
-    $selectedCount = count($userPermissions);
+    $availablePermissionSlugs = array_values(array_unique(array_merge($menuPermissionSlugs, $actionPermissions->pluck('slug')->all())));
+    $totalPermissionCount = count($availablePermissionSlugs);
+    $selectedCount = count(array_intersect($userPermissions, $availablePermissionSlugs));
     $renderedPermissionSlugs = [];
     $renderedActionSlugs = [];
     $passportLabel = $editing ? 'Replace passport' : 'Upload passport';
@@ -369,7 +388,7 @@
             <div class="position-relative" style="z-index: 1;">
                 <div class="mb-3">
                     <span class="hero-pill">{{ $editing ? 'Editing Official' : 'New Official' }}</span>
-                    <span class="hero-pill">{{ $selectedCount }} permissions selected</span>
+                    <span class="hero-pill" data-permission-count>{{ $selectedCount }}/{{ $totalPermissionCount }} permissions selected</span>
                 </div>
                 <h2>{{ $editing ? 'Update official profile and access' : 'Create a new official account' }}</h2>
                 <p>
@@ -474,7 +493,7 @@
                                     >
                                 </div>
                                 <div class="permission-tools">
-                                    <span class="permission-selected-count" data-permission-count>{{ $selectedCount }} selected</span>
+                                    <span class="permission-selected-count" data-permission-count>{{ $selectedCount }}/{{ $totalPermissionCount }} permissions selected</span>
                                     <div>
                                         <button type="button" class="permission-tool-button" data-permission-select-all><i class="fa fa-check-square-o" aria-hidden="true"></i> Select all</button>
                                         <button type="button" class="permission-tool-button" data-permission-clear><i class="fa fa-square-o" aria-hidden="true"></i> Clear</button>
@@ -486,9 +505,9 @@
                         <div class="card-body" id="permissionGroups">
                             <div class="row g-3">
                                 @foreach($orderedMenus as $parent)
-                                <div class="col-12 col-xl-6 permission-searchable">
-                                    <div class="permission-card permission-group-wrap h-100">
-                                    <div class="permission-card-header">
+                                <div class="col-12 permission-searchable permission-module">
+                                    <details class="permission-card permission-group-wrap">
+                                    <summary class="permission-card-header">
                                         <div>
                                             <h5 class="permission-title">{{ $parent['name'] }}</h5>
                                             <div class="permission-subtitle">
@@ -514,10 +533,11 @@
                                                 </label>
                                             @endif
                                         </div>
-                                    </div>
+                                    </summary>
 
                                     @if(isset($parent['children']) && count($parent['children']))
                                         @foreach($parent['children'] as $child)
+                                            @continue(in_array($child['slug'], $renderedPermissionSlugs, true))
                                             <div class="child-block permission-searchable">
                                                 <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                                                     <div class="d-flex align-items-start gap-2">
@@ -557,7 +577,7 @@
                                                     </div>
                                                 @endif
 
-                                                @if($actionPermissionsByParent->has($child['slug']))
+                                                @if($actionPermissionsByParent->get($child['slug'], collect())->contains(fn ($action) => !in_array($action['slug'], $renderedActionSlugs, true) && !in_array($action['slug'], $renderedPermissionSlugs, true)))
                                                     <div class="permission-group">
                                                         <div class="permission-group-title">
                                                             <span>Actions</span>
@@ -590,7 +610,7 @@
                                             </div>
                                         @endforeach
                                     @endif
-                                    </div>
+                                    </details>
                                 </div>
                                 @endforeach
                             </div>
@@ -598,7 +618,7 @@
                             <div class="sticky-actions mt-4">
                                 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
                                     <div class="text-muted small">
-                                        <span data-permission-count>{{ $selectedCount }} permissions selected</span>
+                                        <span data-permission-count>{{ $selectedCount }}/{{ $totalPermissionCount }} permissions selected</span>
                                     </div>
                                     <div class="d-flex gap-2">
                                         <a href="{{ route('officials.index') }}" class="btn btn-light border">Cancel</a>
@@ -677,7 +697,7 @@
             });
             const selected = permissionCheckboxes.filter(function (checkbox) { return checkbox.checked; }).length;
             selectedCounters.forEach(function (counter) {
-                counter.textContent = selected + ' permission' + (selected === 1 ? '' : 's') + ' selected';
+                counter.textContent = selected + '/' + permissionCheckboxes.length + ' permissions selected';
             });
         }
 
@@ -717,6 +737,7 @@
         if (search && items.length) {
             search.addEventListener('input', function () {
                 const term = this.value.trim().toLowerCase();
+                document.querySelectorAll('details.permission-card').forEach(card => { card.open = term.length > 0; });
 
                 items.forEach(function (item) {
                     const text = item.textContent.toLowerCase();
@@ -725,6 +746,7 @@
             });
         }
 
+        document.querySelectorAll('summary input, summary label').forEach(control => control.addEventListener('click', event => event.stopPropagation()));
         syncAncestors();
     })();
 </script>

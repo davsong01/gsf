@@ -403,6 +403,10 @@ class StakeholderCampaignController extends Controller
             ? strtolower(trim((string) data_get($validated, 'answers.' . $emailQuestionSlug)))
             : null;
 
+        if ($campaign->enable_nomination_access && ! filter_var($respondentEmail, FILTER_VALIDATE_EMAIL)) {
+            return back()->withErrors(['email' => 'A valid email address is required to issue nomination credentials.'])->withInput();
+        }
+
         if ($respondentEmail && $campaign->responses()->where('respondent_email', $respondentEmail)->exists()) {
             return back()->withErrors([
                 'answers.' . $emailQuestionSlug => 'This email has already submitted a response for this campaign.',
@@ -423,12 +427,21 @@ class StakeholderCampaignController extends Controller
             }
         }
 
+        $stakeholderId = $this->resolveStakeholderId($questions, $answers, $validated['campaign_options'] ?? []);
+        if (! $campaign->allow_public_registration) {
+            $eligible = Stakeholder::where('status', 'active')->whereKey($stakeholderId ?? 0);
+            $this->applyAudienceScope($eligible, $campaign->audiences ?? []);
+            if (! $eligible->exists()) {
+                return back()->withErrors(['registration' => 'This campaign is limited to its selected stakeholder audience. Enter your registered stakeholder details.'])->withInput();
+            }
+        }
+
         try {
-            $campaign->responses()->create([
+            $response = $campaign->responses()->create([
                 'answers' => $answers,
                 'respondent_email' => $respondentEmail ?: null,
                 'submitted_at' => now(),
-                'stakeholder_id' => $this->resolveStakeholderId($questions, $answers, $validated['campaign_options'] ?? []),
+                'stakeholder_id' => $stakeholderId,
             ]);
         } catch (QueryException $exception) {
             $databaseMessage = strtolower($exception->getMessage());
@@ -444,6 +457,11 @@ class StakeholderCampaignController extends Controller
             throw $exception;
         }
 
+        $nominationLinks = app(\App\Services\NominationService::class)->issue($response);
+        session()->flash('nomination_links', $nominationLinks);
+        if ($campaign->enable_nomination_access && empty($nominationLinks)) {
+            session()->flash('nomination_notice', 'Your registration is saved, but nomination access is not available yet. Please contact the organizers for your nomination code.');
+        }
         session()->forget('campaign_antispam.' . $campaign->slug);
 
         return redirect()->route('campaigns.public.show', $campaign->slug)
@@ -503,8 +521,9 @@ class StakeholderCampaignController extends Controller
         $campaign = new StakeholderCampaign();
         $questions = $this->campaignQuestions();
         $audienceOptions = $this->campaignAudienceOptions();
+        $nominations = \App\Models\Nomination::orderByDesc('year')->orderBy('title')->get();
 
-        return view('admin.stakeholder-campaigns.edit', compact('campaign', 'questions', 'audienceOptions'));
+        return view('admin.stakeholder-campaigns.edit', compact('campaign', 'questions', 'audienceOptions', 'nominations'));
     }
 
     public function store(Request $request)
@@ -514,9 +533,18 @@ class StakeholderCampaignController extends Controller
         DB::transaction(function () use ($validated) {
             $campaign = StakeholderCampaign::create($validated['campaign']);
             $campaign->questions()->sync($this->orderedQuestionSyncData($validated['question_ids']));
+            $campaign->nominations()->sync($validated['nomination_ids']);
         });
 
         return redirect()->route('campaigns.index')->with('message', 'Campaign created successfully.');
+    }
+
+    public function duplicate(StakeholderCampaign $campaign)
+    {
+        $this->authorizeCampaignManagement();
+        $copy = app(\App\Services\FormDuplicationService::class)->campaign($campaign);
+
+        return redirect()->route('campaigns.edit', $copy)->with('message', 'Campaign settings copied to a new draft. Review its dates and public slug before publishing.');
     }
 
     public function edit(StakeholderCampaign $campaign)
@@ -524,8 +552,9 @@ class StakeholderCampaignController extends Controller
         $campaign->load('questions');
         $questions = $this->campaignQuestions();
         $audienceOptions = $this->campaignAudienceOptions();
+        $nominations = \App\Models\Nomination::orderByDesc('year')->orderBy('title')->get();
 
-        return view('admin.stakeholder-campaigns.edit', compact('campaign', 'questions', 'audienceOptions'));
+        return view('admin.stakeholder-campaigns.edit', compact('campaign', 'questions', 'audienceOptions', 'nominations'));
     }
 
     public function update(Request $request, StakeholderCampaign $campaign)
@@ -535,6 +564,7 @@ class StakeholderCampaignController extends Controller
         DB::transaction(function () use ($campaign, $validated) {
             $campaign->update($validated['campaign']);
             $campaign->questions()->sync($this->orderedQuestionSyncData($validated['question_ids']));
+            $campaign->nominations()->sync($validated['nomination_ids']);
         });
 
         return redirect()->route('campaigns.index')->with('message', 'Campaign updated successfully.');
@@ -600,6 +630,10 @@ class StakeholderCampaignController extends Controller
             'status' => ['required', 'in:draft,active,closed'],
             'audiences' => ['required', 'array', 'min:1'],
             'audiences.*' => ['required', 'string', Rule::in(array_keys($audienceOptions))],
+            'allow_public_registration' => ['sometimes', 'boolean'],
+            'enable_nomination_access' => ['sometimes', 'boolean'],
+            'nomination_ids' => ['nullable', 'array'],
+            'nomination_ids.*' => ['integer', 'distinct', 'exists:nominations,id'],
             'enable_field_options' => ['sometimes', 'boolean'],
             'enable_zone_options' => ['sometimes', 'boolean'],
             'enable_chapter_option' => ['sometimes', 'boolean'],
@@ -611,16 +645,29 @@ class StakeholderCampaignController extends Controller
             ],
         ])->validate();
 
+        if ($request->boolean('enable_nomination_access')) {
+            $hasEmail = \App\Models\StakeholderReportQuestion::whereIn('id', $validated['question_ids'])
+                ->get()->contains(fn ($question) => str_contains(strtolower($question->label), 'email'));
+            if (! $hasEmail) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'question_ids' => 'Nomination access requires an email question in this campaign.',
+                ]);
+            }
+        }
+
         return [
             'campaign' => collect($validated)->only([
                 'title', 'slug', 'description', 'instructions', 'open_from', 'open_until', 'event_at', 'status', 'audiences',
             ])->merge([
+                'allow_public_registration' => $request->boolean('allow_public_registration'),
+                'enable_nomination_access' => $request->boolean('enable_nomination_access'),
                 'enable_field_options' => $request->boolean('enable_field_options'),
                 'enable_zone_options' => $request->boolean('enable_zone_options'),
                 'enable_chapter_option' => $request->boolean('enable_chapter_option'),
                 'enable_designation_options' => $request->boolean('enable_designation_options'),
             ])->all(),
             'question_ids' => array_values(array_unique($validated['question_ids'])),
+            'nomination_ids' => array_values(array_unique($validated['nomination_ids'] ?? [])),
         ];
     }
 }

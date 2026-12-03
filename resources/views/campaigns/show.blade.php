@@ -85,8 +85,12 @@
 
         <section class="campaign-card" aria-label="Campaign response form">
             @if(session('campaign_success'))<div class="campaign-alert" role="status">{{ session('campaign_success') }}</div>@endif
+            @if(session('nomination_notice'))<div class="campaign-alert campaign-alert--error" role="status">{{ session('nomination_notice') }}</div>@endif
+            @foreach(session('nomination_links', []) as $access)
+                <div class="campaign-alert"><h3>{{ $access['title'] }}</h3><p>Your access code: <strong>{{ $access['code'] }}</strong></p><a href="{{ $access['url'] }}">Open nomination form</a><div>{!! \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(180)->generate($access['url']) !!}</div><p>Keep this code and QR private. Use them to review and change your choices until closing.</p></div>
+            @endforeach
             @if($isOpen)
-                @if($errors->any())<div class="campaign-alert campaign-alert--error" role="alert">Please review the highlighted answers and try again.</div>@endif
+                @if($errors->any())<div class="campaign-alert campaign-alert--error" role="alert">{{ $errors->first('registration') ?: 'Please review the highlighted answers and try again.' }}</div>@endif
                 @if(filled($campaign->description))<p class="campaign-card__description">{{ $campaign->description }}</p>@endif
                 @if(filled($campaign->instructions))
                     <div class="campaign-instructions"><strong>Instructions</strong>{!! nl2br(e($campaign->instructions)) !!}</div>

@@ -38,6 +38,10 @@
                                     <td>{{ $campaign->open_until->format('M j, Y g:i A') }}</td>
                                     <td>
                                         <div class="d-flex gap-2">
+                                            <form method="POST" action="{{ route('campaigns.duplicate', $campaign) }}">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Duplicate</button>
+                                            </form>
                                             <a href="{{ route('campaigns.edit', $campaign) }}" class="btn btn-sm btn-info">Edit</a>
                                             <form action="{{ route('campaigns.destroy', $campaign) }}" method="POST" onsubmit="return confirm('Delete this campaign?')">
                                                 @csrf

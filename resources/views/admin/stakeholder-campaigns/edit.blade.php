@@ -97,6 +97,15 @@
             <section class="card">
                 <div class="card-header"><div class="campaign-editor-section-title"><span class="campaign-editor-section-title__number">02</span><div><h2>Campaign audience</h2><p>Select one or more stakeholder groups included in this campaign.</p></div></div></div>
                 <div class="card-body">
+                    <div class="campaign-editor-field mb-3">
+                        <input type="hidden" name="allow_public_registration" value="0">
+                        <label class="campaign-option-card" for="allow_public_registration">
+                            <input id="allow_public_registration" class="form-check-input" type="checkbox" name="allow_public_registration" value="1" @checked(old('allow_public_registration', $campaign->allow_public_registration ?? false))>
+                            <span class="form-check-label">Allow public registration</span>
+                        </label>
+                        <small class="text-muted d-block mt-2">Anyone with the link can register, including people outside the selected stakeholder groups. When disabled, details must match an active stakeholder in the selected audience. The campaign schedule still applies.</small>
+                        @error('allow_public_registration')<small class="campaign-editor-error">{{ $message }}</small>@enderror
+                    </div>
                     <label class="form-label" for="campaignAudiences">Audience groups</label>
                     <select id="campaignAudiences" name="audiences[]" class="form-select" multiple required data-placeholder="Choose one or more audiences">
                         @foreach($audienceOptions as $value => $label)
@@ -156,6 +165,24 @@
                                 <span class="form-check-label">Enable {{ $optionLabel }}</span>
                             </label>
                         @endforeach
+                    </div>
+                    <div class="campaign-editor-field mt-3">
+                        <label class="campaign-option-card" for="enable_nomination_access">
+                            <input id="enable_nomination_access" class="form-check-input" type="checkbox" name="enable_nomination_access" value="1" @checked(old('enable_nomination_access', $campaign->enable_nomination_access ?? false))>
+                            <span class="form-check-label">Issue nomination credentials after registration</span>
+                        </label>
+                        <small class="text-muted d-block mt-2">Optional. Link this campaign to a nomination edition to send registrants a code and personal QR link. An email question is required when enabled.</small>
+                        <label class="form-label mt-3" for="campaignNominations">Linked nomination editions</label>
+                        <select id="campaignNominations" name="nomination_ids[]" class="form-select" multiple size="5">
+                            @foreach($nominations as $nomination)
+                                <option value="{{ $nomination->id }}" @selected(in_array($nomination->id, (array) old('nomination_ids', $campaign->exists ? $campaign->nominations->pluck('id')->all() : [])))>{{ $nomination->title }} · {{ $nomination->year }} ({{ ucfirst($nomination->status) }})</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted d-block mt-2">Select one or more editions and save. These are the same links shown in each nomination's Eligible campaigns. With credential issuance enabled, registrants receive access to linked draft or published editions that have not closed.</small>
+                        @if($nominations->isEmpty())<div class="alert alert-warning mt-2 mb-0">No nomination editions exist yet. <a href="{{ route('nominations.create') }}">Create a nomination edition</a>, then return here to link it.</div>@endif
+                        @error('nomination_ids')<small class="campaign-editor-error">{{ $message }}</small>@enderror
+                        @error('nomination_ids.*')<small class="campaign-editor-error">{{ $message }}</small>@enderror
+                        @error('enable_nomination_access')<small class="campaign-editor-error">{{ $message }}</small>@enderror
                     </div>
                 </div>
             </section>

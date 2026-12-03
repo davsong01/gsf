@@ -158,6 +158,11 @@
                     <span class="menu-title" data-i18n="User">My Profile</span>
                 </a>
             </li>
+
+@if(\App\Services\NominationService::allowed('nominations-view') || \App\Services\NominationService::allowed('nominations-manage'))
+<li class="nav-item"><a href="{{ route('nominations.index') }}"><i class="fa fa-check-square-o"></i><span class="menu-title">Nominations</span></a></li>
+@endif
+
         </ul>
     </div>
 </div>

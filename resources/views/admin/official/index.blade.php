@@ -57,11 +57,13 @@
                                                         Edit
                                                     </a>
 
+                                                    @if((int) $participant->id !== (int) auth()->id())
                                                     <a href="{{ route('switchuser', $participant->id) }}"
                                                        class="btn btn-sm btn-warning"
                                                        onclick="return confirm('Login as this official?');">
                                                         Login as
                                                     </a>
+                                                    @endif
 
                                                     {{-- Delete Button --}}
                                                     <a href="{{ route('officials.delete', $participant->id) }}" class="btn btn-sm btn-danger"

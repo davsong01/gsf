@@ -202,6 +202,14 @@ if (!function_exists('rootPermissions')) {
                         'menu_order' => 4,
                     ],
                     [
+                        'id' => 260,
+                        'slug' => 'nominations.index',
+                        'name' => 'Nominations',
+                        'icon' => 'fa fa-check-square-o',
+                        'route' => 'nominations.index',
+                        'menu_order' => 5,
+                    ],
+                    [
                         'id' => 4,
                         'slug' => 'report-structure',
                         'name' => 'Form Structure',
@@ -391,11 +399,13 @@ if (!function_exists('rootPermissions')) {
             'award.settings' => 4,
             'award-operations' => 3,
             'stakeholderappraisals.index' => 3,
-            'report-structure' => 4,
+            'campaigns.index' => 4,
+            'nominations.index' => 5,
+            'report-structure' => 6,
             'stakeholderreportsection.index' => 1,
             'stakeholderreportsubsection.index' => 2,
             'stakeholder.questions.index' => 3,
-            'access-control' => 5,
+            'access-control' => 7,
             'stakeholderroles.index' => 1,
             'stakeholderpermissions.index' => 2,
             'designation.index' => 3,
@@ -541,14 +551,17 @@ if (!function_exists('avatarInitials')) {
         $initials = '';
 
         foreach (array_filter($parts) as $part) {
+            if (mb_strtolower(preg_replace('/^[\p{P}]+|[\p{P}]+$/u', '', $part)) === 'pastor') {
+                continue;
+            }
             $initials .= strtoupper(Str::substr($part, 0, 1));
 
-            if (strlen($initials) >= 2) {
+            if (mb_strlen($initials) >= 2) {
                 break;
             }
         }
 
-        return $initials !== '' ? $initials : strtoupper(Str::substr($name, 0, 2));
+        return $initials !== '' ? $initials : 'NA';
     }
 }
 
@@ -608,6 +621,17 @@ if (!function_exists('rootActionPermissions')) {
     function rootActionPermissions()
     {
         return collect([
+            [
+                'id' => 1260, 'slug' => 'nominations-view', 'name' => 'View Nomination Results',
+                'parent_slug' => 'nominations.index',
+                'description' => 'See nomination totals and who nominated whom.',
+            ],
+            [
+                'id' => 1261, 'slug' => 'nominations-manage', 'name' => 'Manage Nominations',
+                'parent_slug' => 'nominations.index',
+                'description' => 'Create and edit editions, schedules, campaign audiences and offices.',
+            ],
+
             [
                 'id' => 1001,
                 'slug' => 'awards.archive-submission',

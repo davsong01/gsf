@@ -17,6 +17,7 @@ class StakeholderCampaign extends Model
         'enable_chapter_option' => 'boolean',
         'enable_designation_options' => 'boolean',
         'audiences' => 'array',
+        'allow_public_registration' => 'boolean',
     ];
 
     public function questions()
@@ -32,5 +33,10 @@ class StakeholderCampaign extends Model
     public function responses()
     {
         return $this->hasMany(StakeholderCampaignResponse::class, 'campaign_id');
+    }
+
+    public function nominations()
+    {
+        return $this->belongsToMany(Nomination::class, 'nomination_campaign', 'campaign_id', 'nomination_id');
     }
 }
