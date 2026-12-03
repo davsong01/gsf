@@ -428,7 +428,7 @@ class StakeholderCampaignController extends Controller
         }
 
         $stakeholderId = $this->resolveStakeholderId($questions, $answers, $validated['campaign_options'] ?? []);
-        if (! $campaign->allow_public_registration) {
+        if ($campaign->enable_nomination_access && ! $campaign->allow_public_registration) {
             $eligible = Stakeholder::where('status', 'active')->whereKey($stakeholderId ?? 0);
             $this->applyAudienceScope($eligible, $campaign->audiences ?? []);
             if (! $eligible->exists()) {

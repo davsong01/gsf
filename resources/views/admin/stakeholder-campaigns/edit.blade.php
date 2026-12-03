@@ -103,7 +103,7 @@
                             <input id="allow_public_registration" class="form-check-input" type="checkbox" name="allow_public_registration" value="1" @checked(old('allow_public_registration', $campaign->allow_public_registration ?? false))>
                             <span class="form-check-label">Allow public registration</span>
                         </label>
-                        <small class="text-muted d-block mt-2">Anyone with the link can register, including people outside the selected stakeholder groups. When disabled, details must match an active stakeholder in the selected audience. The campaign schedule still applies.</small>
+                        <small class="text-muted d-block mt-2">Regular campaigns accept anyone with the link. For campaigns issuing nomination credentials, enable this to also accept people outside the selected stakeholder audience. The campaign schedule still applies.</small>
                         @error('allow_public_registration')<small class="campaign-editor-error">{{ $message }}</small>@enderror
                     </div>
                     <label class="form-label" for="campaignAudiences">Audience groups</label>
