@@ -4,6 +4,7 @@
 /public/hot
 /public/logs
 /public/storage
+/public/uploads/avatars/
 /storage/*.key
 /vendor
 /protected_uploads/
