@@ -115,6 +115,9 @@ class StakeholderCampaignController extends Controller
         $filledStakeholders = $filteredResponseRows->pluck('stakeholder_id')->filter()
             ->intersect($activeStakeholderIds)->unique()->count();
         $estimatedNotResponded = max(0, $activeStakeholders - $filledStakeholders);
+        $unmatchedResponses = $filteredResponseRows->filter(fn ($response) => ! $response->stakeholder_id)->count();
+        $matchedAudienceResponses = $filteredResponseRows->filter(fn ($response) => $response->stakeholder_id && $activeStakeholderIds->contains($response->stakeholder_id))->count();
+        $outsideAudienceResponses = $responseStats['submitted'] - $unmatchedResponses - $matchedAudienceResponses;
         $responseRate = $activeStakeholders > 0
             ? min(100, round(($filledStakeholders / $activeStakeholders) * 100))
             : 0;
@@ -138,6 +141,10 @@ class StakeholderCampaignController extends Controller
             'filledStakeholders',
             'activeStakeholders',
             'estimatedNotResponded',
+            'unmatchedResponses',
+            'matchedAudienceResponses',
+            'outsideAudienceResponses',
+            'activeStakeholderIds',
             'responseRate',
             'filters',
             'nameQuestionSlug',

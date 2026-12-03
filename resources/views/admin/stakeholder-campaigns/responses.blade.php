@@ -13,7 +13,7 @@
 @section('content')
 <style>
     .campaign-responses-summary { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-    .campaign-responses-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+    .campaign-responses-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
     .campaign-responses-stat { display:flex; align-items:center; gap:13px; min-width:0; padding:14px 16px; border:1px solid #e6ebf1; border-radius:12px; background:#f8fafc; }
     .campaign-responses-stat__icon { display:grid; width:42px; height:42px; place-items:center; border-radius:11px; color:#2767b1; background:#eaf2ff; font-size:18px; }
     .campaign-responses-stat strong { display:block; color:#1f2937; font-size:21px; line-height:1.1; }
@@ -65,25 +65,38 @@
             </div>
             <div class="card-body">
                 @include('includes.alerts')
+                <h5 class="mb-2">Stakeholder matching</h5>
                 <div class="campaign-responses-stats">
                     <div class="campaign-responses-stat">
                         <span class="campaign-responses-stat__icon"><i class="fa fa-users"></i></span>
-                        <span><strong>{{ number_format($activeStakeholders) }}</strong><small>Active stakeholders</small></span>
+                        <span><strong>{{ number_format($activeStakeholders) }}</strong><small>Active stakeholders in the selected audience and filters</small></span>
                     </div>
                     <div class="campaign-responses-stat campaign-responses-stat--complete">
-                        <span class="campaign-responses-stat__icon"><i class="fa fa-inbox"></i></span>
-                        <span><strong>{{ number_format($filledStakeholders) }}</strong><small>Stakeholders filled · {{ number_format($responseStats['submitted']) }} submissions · {{ $responseRate }}%</small></span>
+                        <span class="campaign-responses-stat__icon"><i class="fa fa-user-check"></i></span>
+                        <span><strong>{{ number_format($filledStakeholders) }}</strong><small>Stakeholders with a matched response · {{ $responseRate }}% matched</small></span>
                     </div>
                     <div class="campaign-responses-stat campaign-responses-stat--pending">
-                        <span class="campaign-responses-stat__icon"><i class="fa fa-hourglass-half"></i></span>
-                        <span><strong>{{ number_format($estimatedNotResponded) }}</strong><small>Estimated not responded</small></span>
-                    </div>
-                    <div class="campaign-responses-stat {{ $responseStats['incomplete'] ? 'campaign-responses-stat--incomplete' : 'campaign-responses-stat--complete' }}">
-                        <span class="campaign-responses-stat__icon"><i class="fa {{ $responseStats['incomplete'] ? 'fa-circle-exclamation' : 'fa-circle-check' }}"></i></span>
-                        <span><strong>{{ number_format($responseStats['complete']) }} / {{ number_format($responseStats['incomplete']) }}</strong><small>Complete / missing required answers</small></span>
+                        <span class="campaign-responses-stat__icon"><i class="fa fa-question-circle"></i></span>
+                        <span><strong>{{ number_format($estimatedNotResponded) }}</strong><small>Stakeholders with no matched response</small></span>
                     </div>
                 </div>
-                <p class="campaign-responses-note">Not responded is estimated from active stakeholders matched to submissions. Responses without a confident stakeholder match remain included in the submission list, but not in the filled count. Complete means all required questions have an answer.</p>
+                <p class="campaign-responses-note"><strong>{{ number_format($activeStakeholders) }} stakeholders = {{ number_format($filledStakeholders) }} matched + {{ number_format($estimatedNotResponded) }} with no matched response.</strong> “No matched response” does not confirm that someone has not submitted; their response may be among those not linked to a stakeholder.</p>
+                <h5 class="mb-2">Submitted responses</h5>
+                <div class="campaign-responses-stats">
+                    <div class="campaign-responses-stat">
+                        <span class="campaign-responses-stat__icon"><i class="fa fa-inbox"></i></span>
+                        <span><strong>{{ number_format($responseStats['submitted']) }}</strong><small>Total responses matching the current filters</small></span>
+                    </div>
+                    <div class="campaign-responses-stat campaign-responses-stat--pending">
+                        <span class="campaign-responses-stat__icon"><i class="fa fa-link"></i></span>
+                        <span><strong>{{ number_format($unmatchedResponses) }}</strong><small>Responses not linked to a stakeholder</small></span>
+                    </div>
+                    <div class="campaign-responses-stat {{ $responseStats['incomplete'] ? 'campaign-responses-stat--incomplete' : 'campaign-responses-stat--complete' }}">
+                        <span class="campaign-responses-stat__icon"><i class="fa fa-check-circle"></i></span>
+                        <span><strong>{{ number_format($responseStats['complete']) }} / {{ number_format($responseStats['incomplete']) }}</strong><small>Responses with all required answers / missing required answers</small></span>
+                    </div>
+                </div>
+                <p class="campaign-responses-note">{{ number_format($responseStats['submitted']) }} responses = {{ number_format($matchedAudienceResponses) }} linked to stakeholders in this audience + {{ number_format($unmatchedResponses) }} not linked + {{ number_format($outsideAudienceResponses) }} linked outside this audience. Multiple responses linked to the same stakeholder count as one person above. A complete response has all required answers; it may still be unlinked.</p>
 
                 <form method="GET" action="{{ route('campaigns.responses', $campaign) }}" class="campaign-response-filters">
                     @foreach(['name' => 'Name', 'email' => 'Email', 'phone' => 'Phone', 'field' => 'Field', 'zone' => 'Zone', 'chapter' => 'Chapter', 'designation' => 'Designation'] as $filter => $label)
@@ -135,7 +148,9 @@
                                     <tr>
                                         <td class="campaign-responses-table__number">#{{ $responses->firstItem() + $loop->index }}</td>
                                         <td class="campaign-responses-table__date">{{ $response->submitted_at?->format('M j, Y \\a\\t g:i A') ?? $response->created_at?->format('M j, Y \\a\\t g:i A') }}</td>
-                                        <td class="campaign-responses-table__name">{{ $response->stakeholder?->name ?? ($nameQuestionSlug ? data_get($answers, $nameQuestionSlug) : null) ?? '—' }}</td>
+                                        <td class="campaign-responses-table__name">{{ $response->stakeholder?->name ?? ($nameQuestionSlug ? data_get($answers, $nameQuestionSlug) : null) ?? '—' }}
+                                            <small class="campaign-responses-table__muted">{{ !$response->stakeholder_id ? 'Not linked to a stakeholder' : ($activeStakeholderIds->contains($response->stakeholder_id) ? 'Matched to selected audience' : 'Linked outside selected audience') }}</small>
+                                        </td>
                                         <td>{{ $response->stakeholder?->email ?? ($emailQuestionSlug ? data_get($answers, $emailQuestionSlug) : null) ?? '—' }}</td>
                                         <td>{{ $response->stakeholder?->phone ?? ($phoneQuestionSlug ? data_get($answers, $phoneQuestionSlug) : null) ?? '—' }}</td>
                                         <td>{{ data_get($answers, '__field') ?: '—' }}</td>
