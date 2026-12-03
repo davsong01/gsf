@@ -308,10 +308,15 @@ Route::middleware(['auth', 'SwitchUser'])->group(function () {
     Route::resource('stakeholdersetting', StakeholderSettingController::class);
     Route::controller(AdminStakeholderAppraisalController::class)->prefix('stakeholder-appraisals')->name('stakeholderappraisals.')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::post('/editions', 'createEdition')->name('editions.create');
+        Route::put('/editions/{edition}', 'updateEdition')->name('editions.update');
+        Route::post('/editions/{edition}/archive', 'archiveEdition')->name('editions.archive');
+        Route::get('/{edition}/appraisals', 'appraisals')->name('edition.appraisals');
         Route::get('/export', 'export')->name('export');
         Route::get('/statistics', 'statistics')->name('statistics');
         Route::get('/statistics/export', 'statisticsExport')->name('statistics.export');
         Route::get('/statistics/pdf', 'statisticsPdf')->name('statistics.pdf');
+        Route::get('/statistics/charts-pdf', 'statisticsChartsPdf')->name('statistics.charts-pdf');
         Route::get('/{stakeholder}/pdf', 'pdf')->name('pdf');
         Route::get('/{stakeholder}/self', 'editSelf')->name('self.edit');
         Route::post('/{stakeholder}/self', 'updateSelf')->name('self.update');

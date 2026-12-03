@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Stakeholder;
 use App\Models\StakeholderAppraisal;
+use App\Models\StakeholderAppraisalEdition;
 use App\Models\StakeholderAppraisalAnswer;
 use App\Models\StakeholderDesignation;
 use App\Models\StakeholderQuestionSection;
@@ -46,6 +47,19 @@ class AppraisalService
 
         if ($this->isLegalMattersTarget($user)) {
             $canEvaluate = false;
+        }
+
+        $activeEdition = StakeholderAppraisalEdition::current();
+        if (! $activeEdition || ! $activeEdition->isOpenNow()) {
+            $canSelfAppraise = false;
+            $canEvaluate = false;
+        } else {
+            $canSelfAppraise = $canSelfAppraise && $activeEdition->appraisals()->where('appraisee_id', $user->id)->exists();
+            if ($canEvaluate) {
+                $targetIds = $this->evaluationTargets($user)->pluck('id');
+                $canEvaluate = $targetIds->isNotEmpty()
+                    && $activeEdition->appraisals()->whereIn('appraisee_id', $targetIds)->exists();
+            }
         }
 
         return [
@@ -236,10 +250,20 @@ class AppraisalService
 
     public function getOrCreateSelfAppraisal(Stakeholder $appraisee): StakeholderAppraisal
     {
+        $edition = StakeholderAppraisalEdition::current();
+        if (! $edition || ! $edition->isOpenNow()) {
+            throw new \RuntimeException('There is no open appraisal edition.');
+        }
+
         return StakeholderAppraisal::firstOrCreate(
-            ['appraisee_id' => $appraisee->id],
+            ['appraisee_id' => $appraisee->id, 'edition_id' => $edition->id],
             ['self_status' => 'draft', 'evaluation_status' => 'draft']
         );
+    }
+
+    public function hasOpenEdition(): bool
+    {
+        return (bool) optional(StakeholderAppraisalEdition::current())->isOpenNow();
     }
 
     public function selfAppraisalFor(Stakeholder $appraisee): StakeholderAppraisal
@@ -675,16 +699,24 @@ class AppraisalService
 
     public function appraisalForEvaluation(Stakeholder $target): ?StakeholderAppraisal
     {
+        $edition = StakeholderAppraisalEdition::current();
+        if (! $edition) return null;
+
         return StakeholderAppraisal::with(['answers', 'appraisee', 'evaluator'])
             ->where('appraisee_id', $target->id)
+            ->where('edition_id', $edition->id)
             ->where('self_status', 'published')
             ->first();
     }
 
     public function appraisalRecordForPdf(Stakeholder $target): ?StakeholderAppraisal
     {
+        $edition = StakeholderAppraisalEdition::current();
+        if (! $edition) return null;
+
         return StakeholderAppraisal::with(['answers', 'appraisee', 'evaluator'])
             ->where('appraisee_id', $target->id)
+            ->where('edition_id', $edition->id)
             ->first();
     }
 

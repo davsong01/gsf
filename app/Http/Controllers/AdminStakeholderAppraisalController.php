@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Field;
 use App\Models\Stakeholder;
 use App\Models\StakeholderAppraisal;
+use App\Models\StakeholderAppraisalEdition;
 use App\Models\Zone;
 use App\Services\AppraisalService;
 use App\Services\ExcelService;
@@ -18,14 +19,25 @@ class AdminStakeholderAppraisalController extends Controller
     {
     }
 
-    public function index(Request $request)
+    public function index()
+    {
+        if ((auth()->user()?->role ?? null) != 1) {
+            abort(403);
+        }
+
+        return view('admin.stakeholder_appraisals.editions', [
+            'editions' => StakeholderAppraisalEdition::withCount('appraisals')->orderByDesc('year')->orderByDesc('id')->get(),
+        ]);
+    }
+
+    public function appraisals(Request $request, StakeholderAppraisalEdition $edition)
     {
         if ((auth()->user()?->role ?? null) != 1) {
             abort(403);
         }
 
         $query = Stakeholder::query()
-            ->with(['role', 'designation', 'appraisal.evaluator'])
+            ->with(['role', 'designation', 'appraisals' => fn ($q) => $q->where('edition_id', $edition->id)->with('evaluator')])
             ->whereHas('role', function ($query) {
                 $query->where('slug', '!=', 'chapter-representative');
             })
@@ -45,12 +57,14 @@ class AdminStakeholderAppraisalController extends Controller
                 $builder->where('zone_id', $request->input('zone_id'));
             })
             ->when($request->filled('self_status'), function ($builder) use ($request) {
-                $builder->whereHas('appraisal', function ($appraisalQuery) use ($request) {
+                $builder->whereHas('appraisals', function ($appraisalQuery) use ($request, $edition) {
+                    $appraisalQuery->where('edition_id', $edition->id);
                     $appraisalQuery->where('self_status', $request->input('self_status'));
                 });
             })
             ->when($request->filled('evaluation_status'), function ($builder) use ($request) {
-                $builder->whereHas('appraisal', function ($appraisalQuery) use ($request) {
+                $builder->whereHas('appraisals', function ($appraisalQuery) use ($request, $edition) {
+                    $appraisalQuery->where('edition_id', $edition->id);
                     $appraisalQuery->where('evaluation_status', $request->input('evaluation_status'));
                 });
             })
@@ -58,6 +72,7 @@ class AdminStakeholderAppraisalController extends Controller
                 SELECT 1
                 FROM stakeholder_appraisals sa
                 WHERE sa.appraisee_id = stakeholders.id
+                AND sa.edition_id = {$edition->id}
                 AND sa.self_status = 'published'
             ) THEN 0 ELSE 1 END")
             ->orderBy('name');
@@ -65,17 +80,18 @@ class AdminStakeholderAppraisalController extends Controller
         $stakeholders = (clone $query)
             ->paginate(100)
             ->withQueryString();
+        $stakeholders->getCollection()->each(fn ($stakeholder) => $stakeholder->setRelation('appraisal', $stakeholder->appraisals->first()));
 
         $filteredTotal = (clone $query)->count();
         $appraisedCount = (clone $query)
-            ->whereHas('appraisal', function ($appraisalQuery) {
-                $appraisalQuery->where('self_status', 'published');
+            ->whereHas('appraisals', function ($appraisalQuery) use ($edition) {
+                $appraisalQuery->where('edition_id', $edition->id)->where('self_status', 'published');
             })
             ->count();
 
         $evaluatedCount = (clone $query)
-            ->whereHas('appraisal', function ($appraisalQuery) {
-                $appraisalQuery->where('evaluation_status', 'published');
+            ->whereHas('appraisals', function ($appraisalQuery) use ($edition) {
+                $appraisalQuery->where('edition_id', $edition->id)->where('evaluation_status', 'published');
             })
             ->count();
 
@@ -87,7 +103,64 @@ class AdminStakeholderAppraisalController extends Controller
             'filteredTotal' => $filteredTotal,
             'fields' => Field::orderBy('name')->get(),
             'zones' => Zone::orderBy('name')->get(),
+            'edition' => $edition,
         ]);
+    }
+
+    public function createEdition(Request $request)
+    {
+        $this->authorizeAdmin();
+        $data = $request->validate([
+            'name' => 'required|string|max:100|unique:stakeholder_appraisal_editions,name',
+            'year' => 'required|integer|min:2000|max:2200',
+            'opens_at' => 'required|date', 'closes_at' => 'required|date|after:opens_at',
+        ]);
+        $edition = DB::transaction(function () use ($data) {
+            StakeholderAppraisalEdition::whereNull('closes_at')->where('status', '!=', 'archived')->update([
+                'closes_at' => $data['opens_at'],
+                'closed_at' => $data['opens_at'],
+                'updated_at' => now(),
+            ]);
+            return StakeholderAppraisalEdition::create([...$data, 'status' => 'open', 'opened_at' => $data['opens_at'], 'closed_at' => $data['closes_at']]);
+        });
+        Stakeholder::query()->whereHas('role', fn ($q) => $q->where('slug', '!=', 'chapter-representative'))
+            ->select('id')->chunkById(500, function ($stakeholders) use ($edition) {
+                $now = now();
+                DB::table('stakeholder_appraisals')->insertOrIgnore($stakeholders->map(fn ($stakeholder) => [
+                    'edition_id' => $edition->id,
+                    'appraisee_id' => $stakeholder->id,
+                    'self_status' => 'draft',
+                    'evaluation_status' => 'draft',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ])->all());
+            });
+        return redirect()->route('stakeholderappraisals.index')->with('message', 'Appraisal edition created.');
+    }
+
+    public function updateEdition(Request $request, StakeholderAppraisalEdition $edition)
+    {
+        $this->authorizeAdmin();
+        $data = $request->validate([
+            'name' => 'required|string|max:100|unique:stakeholder_appraisal_editions,name,' . $edition->id,
+            'year' => 'required|integer|min:2000|max:2200',
+            'opens_at' => 'required|date', 'closes_at' => 'required|date|after:opens_at',
+        ]);
+        $edition->update([...$data, 'opened_at' => $data['opens_at'], 'closed_at' => $data['closes_at']]);
+        return back()->with('message', 'Edition schedule updated.');
+    }
+
+    public function archiveEdition(StakeholderAppraisalEdition $edition)
+    {
+        $this->authorizeAdmin();
+        abort_if($edition->isOpenNow(), 422, 'An edition cannot be archived while it is open.');
+        $edition->update(['status' => 'archived', 'archived_at' => now()]);
+        return back()->with('message', $edition->name . ' archived.');
+    }
+
+    private function authorizeAdmin(): void
+    {
+        abort_unless((auth()->user()?->role ?? null) == 1, 403);
     }
 
     public function pdf(Stakeholder $stakeholder)
@@ -135,15 +208,16 @@ class AdminStakeholderAppraisalController extends Controller
         if ((auth()->user()?->role ?? null) != 1) {
             abort(403);
         }
+        if (! $request->filled('edition_id')) return redirect()->route('stakeholderappraisals.index');
 
-        $stakeholders = $this->filteredQuery($request)
-            ->with(['role', 'designation', 'field', 'zone', 'appraisal'])
-            ->get();
+        $stakeholders = $this->reportingStakeholders($request);
+        $edition = $request->filled('edition_id') ? StakeholderAppraisalEdition::findOrFail($request->integer('edition_id')) : null;
 
         return view('admin.stakeholder_appraisals.statistics', [
             ...$this->appraisalStatistics($stakeholders),
             'fields' => Field::orderBy('name')->get(),
             'zones' => Zone::orderBy('name')->get(),
+            'edition' => $edition,
         ]);
     }
 
@@ -152,11 +226,11 @@ class AdminStakeholderAppraisalController extends Controller
         if ((auth()->user()?->role ?? null) != 1) {
             abort(403);
         }
+        if (! $request->filled('edition_id')) return redirect()->route('stakeholderappraisals.index');
 
-        $stakeholders = $this->filteredQuery($request)
-            ->with(['role', 'designation', 'field', 'zone', 'appraisal'])
-            ->get();
+        $stakeholders = $this->reportingStakeholders($request);
         $statistics = $this->appraisalStatistics($stakeholders);
+        $edition = StakeholderAppraisalEdition::findOrFail($request->integer('edition_id'));
 
         $summaryRows = collect($statistics['summary'])->map(function ($value, $label) {
             return ['Metric' => str($label)->replace('_', ' ')->title(), 'Value' => $value];
@@ -179,7 +253,7 @@ class AdminStakeholderAppraisalController extends Controller
             ])->all();
         };
 
-        $fileName = 'appraisal-statistics-' . now()->format('Y-m-d_His') . '.xlsx';
+        $fileName = 'appraisal-statistics-' . str($edition->name)->slug() . '-' . now()->format('Y-m-d_His') . '.xlsx';
 
         return ExcelService::downloadMultipleSheetsWithHeaders([
             'Summary' => ['headers' => ['Metric', 'Value'], 'rows' => $summaryRows],
@@ -194,19 +268,35 @@ class AdminStakeholderAppraisalController extends Controller
         if ((auth()->user()?->role ?? null) != 1) {
             abort(403);
         }
+        if (! $request->filled('edition_id')) return redirect()->route('stakeholderappraisals.index');
 
-        $stakeholders = $this->filteredQuery($request)
-            ->with(['role', 'designation', 'field', 'zone', 'appraisal'])
-            ->get();
+        $stakeholders = $this->reportingStakeholders($request);
+        $edition = StakeholderAppraisalEdition::findOrFail($request->integer('edition_id'));
 
         $pdf = Pdf::loadView('admin.stakeholder_appraisals.statistics_pdf', [
             ...$this->appraisalStatistics($stakeholders),
+            'edition' => $edition,
             'fields' => Field::orderBy('name')->get(),
             'zones' => Zone::orderBy('name')->get(),
             'filters' => $request->query(),
         ])->setPaper('a4', 'landscape');
 
-        return $pdf->download('appraisal-statistics-' . now()->format('Y-m-d_His') . '.pdf');
+        return $pdf->download('appraisal-statistics-' . str($edition->name)->slug() . '-' . now()->format('Y-m-d_His') . '.pdf');
+    }
+
+    public function statisticsChartsPdf(Request $request)
+    {
+        $this->authorizeAdmin();
+        if (! $request->filled('edition_id')) return redirect()->route('stakeholderappraisals.index');
+
+        $stakeholders = $this->reportingStakeholders($request);
+        $edition = StakeholderAppraisalEdition::findOrFail($request->integer('edition_id'));
+        $pdf = Pdf::loadView('admin.stakeholder_appraisals.statistics_charts_pdf', [
+            ...$this->appraisalStatistics($stakeholders),
+            'edition' => $edition,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('appraisal-charts-' . str($edition->name)->slug() . '-' . now()->format('Y-m-d_His') . '.pdf');
     }
 
     protected function appraisalStatistics($stakeholders): array
@@ -572,13 +662,42 @@ class AdminStakeholderAppraisalController extends Controller
         return back()->with('message', "{$queued} reminder email(s) queued successfully.");
     }
 
-    protected function filteredQuery(Request $request)
+    protected function reportingStakeholders(Request $request)
     {
-        return Stakeholder::query()
-            ->with(['role', 'designation', 'appraisal.evaluator'])
+        $editionId = $request->filled('edition_id') ? $request->integer('edition_id') : null;
+        $query = $this->filteredQuery($request, $editionId)
+            ->with(['field', 'zone', 'chapter']);
+
+        if ($editionId) {
+            $query->with(['appraisals' => fn ($appraisals) => $appraisals->where('edition_id', $editionId)->with(['evaluator', 'answers'])]);
+        } else {
+            $query->with(['appraisal.evaluator', 'appraisal.answers']);
+        }
+
+        $stakeholders = $query->get();
+        if ($editionId) {
+            $stakeholders->each(fn ($stakeholder) => $stakeholder->setRelation('appraisal', $stakeholder->appraisals->first()));
+        }
+
+        return $stakeholders;
+    }
+
+    protected function filteredQuery(Request $request, ?int $editionId = null)
+    {
+        $relation = $editionId ? 'appraisals' : 'appraisal';
+        $query = Stakeholder::query()
+            ->with(['role', 'designation'])
             ->whereHas('role', function ($query) {
                 $query->where('slug', '!=', 'chapter-representative');
-            })
+            });
+
+        if ($editionId) {
+            $query->with([$relation => fn ($appraisals) => $appraisals->where('edition_id', $editionId)->with('evaluator')]);
+        } else {
+            $query->with(['appraisal.evaluator']);
+        }
+
+        return $query
             ->when($request->filled('search'), function ($builder) use ($request) {
                 $search = trim($request->input('search'));
 
@@ -594,13 +713,15 @@ class AdminStakeholderAppraisalController extends Controller
             ->when($request->filled('zone_id'), function ($builder) use ($request) {
                 $builder->where('zone_id', $request->input('zone_id'));
             })
-            ->when($request->filled('self_status'), function ($builder) use ($request) {
-                $builder->whereHas('appraisal', function ($appraisalQuery) use ($request) {
+            ->when($request->filled('self_status'), function ($builder) use ($request, $relation, $editionId) {
+                $builder->whereHas($relation, function ($appraisalQuery) use ($request, $editionId) {
+                    if ($editionId) $appraisalQuery->where('edition_id', $editionId);
                     $appraisalQuery->where('self_status', $request->input('self_status'));
                 });
             })
-            ->when($request->filled('evaluation_status'), function ($builder) use ($request) {
-                $builder->whereHas('appraisal', function ($appraisalQuery) use ($request) {
+            ->when($request->filled('evaluation_status'), function ($builder) use ($request, $relation, $editionId) {
+                $builder->whereHas($relation, function ($appraisalQuery) use ($request, $editionId) {
+                    if ($editionId) $appraisalQuery->where('edition_id', $editionId);
                     $appraisalQuery->where('evaluation_status', $request->input('evaluation_status'));
                 });
             })
@@ -608,6 +729,7 @@ class AdminStakeholderAppraisalController extends Controller
                 SELECT 1
                 FROM stakeholder_appraisals sa
                 WHERE sa.appraisee_id = stakeholders.id
+                " . ($editionId ? "AND sa.edition_id = {$editionId}" : "") . "
                 AND sa.self_status = 'published'
             ) THEN 0 ELSE 1 END")
             ->orderBy('name');

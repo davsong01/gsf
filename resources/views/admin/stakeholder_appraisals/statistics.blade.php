@@ -4,7 +4,7 @@
 
 @section('active')
 <li class="breadcrumb-item"><a href="{{ route('stakeholderappraisals.index') }}">Appraisals</a></li>
-<li class="breadcrumb-item">Statistics Report</li>
+<li class="breadcrumb-item">{{ $edition->name }} Statistics</li>
 @endsection
 
 @section('content')
@@ -57,12 +57,13 @@
     <div class="statistics-hero p-3 p-lg-4 mb-3">
         <div class="hero-inner d-flex justify-content-between align-items-center gap-4">
             <div>
-                <div class="eyebrow mb-2">Appraisal performance report</div>
-                <h1 class="mb-1">Report of the Appraisal</h1>
+                <div class="eyebrow mb-2">{{ $edition->name }} · {{ $edition->year }}</div>
+                <h1 class="mb-1">Appraisal Statistics</h1>
                 <p class="mb-0">See who has not submitted, who has submitted but is waiting for evaluation, and who has completed the full appraisal process.</p>
             </div>
             <div class="d-flex gap-2 flex-shrink-0">
                 <a href="{{ route('stakeholderappraisals.statistics.pdf', request()->query()) }}" class="btn btn-light statistics-action"><i class="fa fa-file-pdf-o me-1"></i> PDF</a>
+                <a href="{{ route('stakeholderappraisals.statistics.charts-pdf', request()->query()) }}" class="btn btn-outline-light statistics-action"><i class="fa fa-bar-chart me-1"></i> Charts only</a>
                 <a href="{{ route('stakeholderappraisals.statistics.export', request()->query()) }}" class="btn btn-light statistics-action"><i class="fa fa-file-excel-o me-1"></i> Excel</a>
                 <a href="{{ route('stakeholderappraisals.index', request()->query()) }}" class="btn btn-outline-light statistics-action">Back</a>
             </div>
@@ -72,6 +73,7 @@
     <div class="filter-panel p-3 mb-3">
         <div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">Filter report</h5><small class="text-muted">Use any combination of filters to focus the statistics.</small></div><i class="fa fa-sliders fa-lg text-primary"></i></div>
         <form method="GET" action="{{ route('stakeholderappraisals.statistics') }}">
+            <input type="hidden" name="edition_id" value="{{ $edition->id }}">
             <div class="row g-3 align-items-end">
                 <div class="col-xl-3 col-md-6"><label for="search">Search person</label><input type="text" class="form-control" id="search" name="search" value="{{ request('search') }}" placeholder="Name, email, or phone"></div>
                 <div class="col-xl-2 col-md-6"><label for="field_id">Field</label><select class="form-select" id="field_id" name="field_id"><option value="">All fields</option>@foreach($fields as $field)<option value="{{ $field->id }}" @selected(request('field_id') == $field->id)>{{ $field->name }}</option>@endforeach</select></div>
@@ -80,7 +82,7 @@
                 <div class="col-xl-2 col-md-6"><label for="evaluation_status">Evaluation status</label><select class="form-select" id="evaluation_status" name="evaluation_status"><option value="">All statuses</option><option value="published" @selected(request('evaluation_status') === 'published')>Evaluated</option><option value="draft" @selected(request('evaluation_status') === 'draft')>Not evaluated</option></select></div>
                 <div class="col-xl-1 col-md-6"><button type="submit" class="btn btn-primary w-100 rounded-pill">Apply</button></div>
             </div>
-            @if(request()->hasAny(['search','field_id','zone_id','self_status','evaluation_status']))<div class="mt-3"><a href="{{ route('stakeholderappraisals.statistics') }}" class="small text-decoration-none"><i class="fa fa-times me-1"></i>Clear filters</a></div>@endif
+            @if(request()->hasAny(['search','field_id','zone_id','self_status','evaluation_status']))<div class="mt-3"><a href="{{ route('stakeholderappraisals.statistics', ['edition_id' => $edition->id]) }}" class="small text-decoration-none"><i class="fa fa-times me-1"></i>Clear filters</a></div>@endif
         </form>
     </div>
 

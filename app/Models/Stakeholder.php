@@ -80,7 +80,15 @@ class Stakeholder extends Authenticatable
 
     public function appraisal()
     {
-        return $this->hasOne(StakeholderAppraisal::class, 'appraisee_id');
+        $editionId = \App\Models\StakeholderAppraisalEdition::current()?->id;
+
+        return $this->hasOne(StakeholderAppraisal::class, 'appraisee_id')
+            ->where('edition_id', $editionId ?? 0);
+    }
+
+    public function appraisals()
+    {
+        return $this->hasMany(StakeholderAppraisal::class, 'appraisee_id');
     }
 
     // public function roles()

@@ -127,6 +127,10 @@ class StakeholderAppraisalController extends Controller
     {
         $user = Auth::guard('stakeholder')->user();
 
+        if (! $this->appraisalService->hasOpenEdition()) {
+            return back()->with('error', 'The appraisal session is closed.');
+        }
+
         if (! $this->appraisalService->canAccessMode($user, 'my_appraisal')) {
             return back()->with('error', 'You are not authorized to save this appraisal.');
         }
@@ -168,6 +172,10 @@ class StakeholderAppraisalController extends Controller
     public function saveEvaluation(Request $request, Stakeholder $stakeholder)
     {
         $user = Auth::guard('stakeholder')->user();
+
+        if (! $this->appraisalService->hasOpenEdition()) {
+            return back()->with('error', 'The appraisal session is closed.');
+        }
 
         if (! $this->appraisalService->canAccessMode($user, 'evaluations')) {
             return back()->with('error', 'You are not authorized to save evaluations.');

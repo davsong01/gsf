@@ -21,6 +21,11 @@ class StakeholderAppraisal extends Model
         return $this->belongsTo(Stakeholder::class, 'appraisee_id');
     }
 
+    public function edition()
+    {
+        return $this->belongsTo(StakeholderAppraisalEdition::class, 'edition_id');
+    }
+
     public function evaluator()
     {
         return $this->belongsTo(Stakeholder::class, 'evaluator_id');

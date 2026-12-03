@@ -259,12 +259,13 @@
                 <div class="card appraisal-shell">
                     <div class="card-header appraisal-hero d-flex justify-content-between align-items-center flex-wrap gap-3">
                         <div>
-                            <div class="appraisal-hero__eyebrow">Stakeholder management</div>
+                            <div class="appraisal-hero__eyebrow">{{ $edition->name }} · {{ $edition->year }}</div>
                             <h4 class="card-title mb-1">Stakeholder Appraisals</h4>
-                            <small>Track submissions and evaluations, then reopen a published form when needed.</small>
+                            <small>Review submissions and evaluations for this edition.</small>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <a href="{{ route('stakeholderappraisals.statistics', request()->query()) }}" class="btn btn-outline-primary btn-sm rounded-pill">
+                            <a href="{{ route('stakeholderappraisals.index') }}" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fa fa-arrow-left me-1"></i> Editions</a>
+                            <a href="{{ route('stakeholderappraisals.statistics', array_merge(request()->query(), ['edition_id' => $edition->id])) }}" class="btn btn-outline-primary btn-sm rounded-pill">
                                 <i class="fa fa-bar-chart me-1"></i> Statistics Report
                             </a>
                             <span class="badge bg-light text-dark border">{{ $filteredTotal ?? $stakeholders->total() }} stakeholders</span>
@@ -274,7 +275,8 @@
                     <div class="card-body">
                         <div class="card appraisal-filter-card mb-3">
                             <div class="card-body">
-                                <form method="GET" action="{{ route('stakeholderappraisals.index') }}">
+                                <form method="GET" action="{{ route('stakeholderappraisals.edition.appraisals', $edition) }}">
+                                    <input type="hidden" name="edition_id" value="{{ $edition->id }}">
                                     <div class="row g-3 align-items-end">
                                         <div class="col-lg-2 col-md-6">
                                             <label for="search">Search</label>
@@ -320,7 +322,7 @@
                                         <button type="submit" class="btn btn-success rounded-pill" formmethod="GET" formaction="{{ route('stakeholderappraisals.export') }}">
                                             Download Excel
                                         </button>
-                                        <a href="{{ route('stakeholderappraisals.index') }}" class="btn btn-outline-secondary rounded-pill">Reset</a>
+                                        <a href="{{ route('stakeholderappraisals.edition.appraisals', $edition) }}" class="btn btn-outline-secondary rounded-pill">Reset</a>
                                     </div>
                                 </form>
                             </div>

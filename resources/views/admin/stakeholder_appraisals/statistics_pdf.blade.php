@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Report of the Appraisal - Statistics</title>
+    <title>{{ $edition->name }} - Appraisal Statistics</title>
     <style>
         @page { margin: 18px 20px; }
         * { box-sizing: border-box; }
@@ -25,6 +25,16 @@
         .summary-value { font-size:15px; font-weight:bold; margin-top:2px; }
         .summary-note { color:#718096; font-size:7px; }
         .filters { background:#f4f7fb; border:1px solid #e2e8f0; padding:5px 7px; margin-top:8px; }
+        .chart-table { width:100%; border-collapse:collapse; margin:7px 0 11px; page-break-inside:auto; }
+        .chart-table th { color:#718096; font-size:7px; text-align:left; padding:4px 5px; border-bottom:1px solid #dfe6ef; }
+        .chart-table td { padding:4px 5px; border-bottom:1px solid #edf1f5; vertical-align:middle; }
+        .chart-group { width:24%; font-weight:bold; color:#17233d; }
+        .chart-value { width:25%; color:#53647d; font-size:7px; }
+        .bar-track { height:8px; background:#edf1f5; border-radius:4px; }
+        .bar-fill { height:8px; border-radius:4px; }
+        .bar-red { background:#e05252; } .bar-amber { background:#e49b25; } .bar-green { background:#12a875; }
+        .chart-legend { color:#718096; font-size:7px; margin:0 0 6px; }
+        .chart-legend span { margin-right:12px; }
         .group-table { page-break-inside:auto; }
         .group-table tr { page-break-inside:auto; page-break-after:auto; }
         .group-table th { background:#182b58; color:#fff; font-size:8px; text-align:left; padding:4px; }
@@ -50,7 +60,7 @@
     </div>
     <div class="header">
         <table class="header-table"><tr>
-            <td><h1>Report of the Appraisal — Statistics</h1><div class="muted">Comprehensive submission and evaluation report</div></td>
+            <td><h1>{{ $edition->name }} — Appraisal Statistics</h1><div class="muted">Comprehensive submission and evaluation report for {{ $edition->year }}</div></td>
             <td class="header-meta">Generated {{ now()->format('d M Y, h:i A') }}<br>{{ $summary['total_stakeholders'] }} stakeholders in view</td>
         </tr></table>
     </div>
@@ -78,12 +88,11 @@
             <tbody>
             @forelse($rows as $row)
                 @php
-                    $notSubmittedPeople = $row['not_submitted_people'];
-                    $waitingPeople = $row['submitted_not_evaluated_people'];
-                    $evaluatedPeople = $row['evaluated_people'];
-                    $personRows = max(count($notSubmittedPeople), count($waitingPeople), count($evaluatedPeople), 1);
+                    $notSubmittedPeople = (array) ($row['not_submitted_people'] ?? []);
+                    $waitingPeople = (array) ($row['submitted_not_evaluated_people'] ?? []);
+                    $evaluatedPeople = (array) ($row['evaluated_people'] ?? []);
                 @endphp
-                @for($index = 0; $index < $personRows; $index++)
+                @for($index = 0; $index < max(collect($row['not_submitted_people'] ?? [])->count(), collect($row['submitted_not_evaluated_people'] ?? [])->count(), collect($row['evaluated_people'] ?? [])->count(), 1); $index++)
                     <tr>
                         <td class="group">{{ $index === 0 ? $row['Group'] : '' }}</td>
                         <td class="total">{{ $index === 0 ? $row['Stakeholders'] : '' }}</td>
@@ -104,6 +113,31 @@
             @empty
                 <tr><td colspan="5">No data available.</td></tr>
             @endforelse
+            </tbody>
+        </table>
+
+        <h2 style="margin-top:12px">Status chart by {{ $title }}</h2>
+        <div class="chart-legend"><span style="color:#e05252">● Not submitted</span><span style="color:#e49b25">● Submitted, waiting for evaluation</span><span style="color:#12a875">● Evaluated</span></div>
+        <table class="chart-table">
+            <thead><tr><th class="chart-group">{{ $groupHeading }}</th><th>Not submitted</th><th>Submitted, not evaluated</th><th>Evaluated</th></tr></thead>
+            <tbody>
+            @foreach($rows as $chartRow)
+                @php
+                    $chartTotal = max((int) ($chartRow['Stakeholders'] ?? 0), 1);
+                    $chartNot = (int) ($chartRow['not_submitted_count'] ?? 0);
+                    $chartWaiting = (int) ($chartRow['submitted_not_evaluated_count'] ?? 0);
+                    $chartEvaluated = (int) ($chartRow['evaluated_count'] ?? 0);
+                    $chartNotPercent = min(100, $chartNot / $chartTotal * 100);
+                    $chartWaitingPercent = min(100, $chartWaiting / $chartTotal * 100);
+                    $chartEvaluatedPercent = min(100, $chartEvaluated / $chartTotal * 100);
+                @endphp
+                <tr>
+                    <td class="chart-group">{{ $chartRow['Group'] ?? 'Unassigned' }}</td>
+                    <td class="chart-value"><strong>{{ $chartNot }}</strong> / {{ $chartRow['Stakeholders'] ?? 0 }} ({{ number_format($chartNotPercent, 0) }}%)<div class="bar-track"><div class="bar-fill bar-red" style="width:{{ number_format($chartNotPercent, 2, '.', '') }}%"></div></div></td>
+                    <td class="chart-value"><strong>{{ $chartWaiting }}</strong> / {{ $chartRow['Stakeholders'] ?? 0 }} ({{ number_format($chartWaitingPercent, 0) }}%)<div class="bar-track"><div class="bar-fill bar-amber" style="width:{{ number_format($chartWaitingPercent, 2, '.', '') }}%"></div></div></td>
+                    <td class="chart-value"><strong>{{ $chartEvaluated }}</strong> / {{ $chartRow['Stakeholders'] ?? 0 }} ({{ number_format($chartEvaluatedPercent, 0) }}%)<div class="bar-track"><div class="bar-fill bar-green" style="width:{{ number_format($chartEvaluatedPercent, 2, '.', '') }}%"></div></div></td>
+                </tr>
+            @endforeach
             </tbody>
         </table>
     @endforeach
