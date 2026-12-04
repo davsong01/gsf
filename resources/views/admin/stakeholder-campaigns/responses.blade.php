@@ -128,9 +128,7 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Submitted</th>
-                                    <th>Name</th>
-                                    <th>Email</th>
-                                    <th>Phone</th>
+                                    <th>Respondent</th>
                                     <th>Field</th>
                                     <th>Zone</th>
                                     <th>Chapter</th>
@@ -149,10 +147,10 @@
                                         <td class="campaign-responses-table__number">#{{ $responses->firstItem() + $loop->index }}</td>
                                         <td class="campaign-responses-table__date">{{ $response->submitted_at?->format('M j, Y \\a\\t g:i A') ?? $response->created_at?->format('M j, Y \\a\\t g:i A') }}</td>
                                         <td class="campaign-responses-table__name">{{ $response->stakeholder?->name ?? ($nameQuestionSlug ? data_get($answers, $nameQuestionSlug) : null) ?? '—' }}
+                                            <small class="campaign-responses-table__muted">{{ $response->stakeholder?->email ?? ($emailQuestionSlug ? data_get($answers, $emailQuestionSlug) : null) ?? '—' }}</small>
+                                            <small class="campaign-responses-table__muted">{{ $response->stakeholder?->phone ?? ($phoneQuestionSlug ? data_get($answers, $phoneQuestionSlug) : null) ?? '—' }}</small>
                                             <small class="campaign-responses-table__muted">{{ !$response->stakeholder_id ? 'Not linked to a stakeholder' : ($activeStakeholderIds->contains($response->stakeholder_id) ? 'Matched to selected audience' : 'Linked outside selected audience') }}</small>
                                         </td>
-                                        <td>{{ $response->stakeholder?->email ?? ($emailQuestionSlug ? data_get($answers, $emailQuestionSlug) : null) ?? '—' }}</td>
-                                        <td>{{ $response->stakeholder?->phone ?? ($phoneQuestionSlug ? data_get($answers, $phoneQuestionSlug) : null) ?? '—' }}</td>
                                         <td>{{ data_get($answers, '__field') ?: '—' }}</td>
                                         <td>{{ data_get($answers, '__zone') ?: '—' }}</td>
                                         <td>{{ data_get($answers, '__chapter') ?: '—' }}</td>
