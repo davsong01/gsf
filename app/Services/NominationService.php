@@ -93,8 +93,6 @@ class NominationService
             }
         }
 
-        $stakeholder = auth('stakeholder')->user();
-
-        return $stakeholder && collect($stakeholder->permissions())->contains(fn ($p) => in_array($p->slug, [$permission, 'nominations-manage'], true));
+        return false;
     }
 }

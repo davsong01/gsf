@@ -910,7 +910,8 @@ Route::redirect('/blog', '/news', 301)->name('blog.legacy.index');
 Route::get('/blog/{slug}', fn (string $slug) => redirect()->route('blog.show', $slug, 301))
     ->where('slug', '[^/]+')->name('blog.legacy.show');
 
-// Nomination management supports both account and stakeholder permissions.
+// Nomination management is for authenticated web admins / authorized web users;
+// the public nomination form remains available to participants.
 Route::controller(\App\Http\Controllers\NominationController::class)->group(function () {
     Route::get('/nominations', 'index')->name('nominations.index');
     Route::get('/nominations/create', 'create')->name('nominations.create');
