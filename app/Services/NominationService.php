@@ -67,10 +67,32 @@ class NominationService
 
     public static function allowed(string $permission): bool
     {
-        $admin = auth()->user();
-        if ($admin && (($admin->role ?? null) == 1 || in_array($permission, $admin->permissions ?? [], true))) {
-            return true;
+        // Keep the web administrator and stakeholder identities separate.
+        // The default guard can be switched to `stakeholder` by middleware,
+        // where `role` is a StakeholderRole model rather than the web user's
+        // numeric role value.
+        $admin = auth('web')->user();
+        if ($admin) {
+            $role = $admin->getAttribute('role');
+            $isAdmin = is_scalar($role) && (string) $role === '1';
+
+            $adminPermissions = $admin->getAttribute('permissions') ?? [];
+            $hasPermission = collect(is_array($adminPermissions) ? $adminPermissions : [$adminPermissions])
+                ->contains(function ($granted) use ($permission) {
+                    if (is_object($granted)) {
+                        $granted = $granted->slug ?? $granted->permission ?? null;
+                    } elseif (is_array($granted)) {
+                        $granted = $granted['slug'] ?? $granted['permission'] ?? null;
+                    }
+
+                    return is_scalar($granted) && (string) $granted === $permission;
+                });
+
+            if ($isAdmin || $hasPermission) {
+                return true;
+            }
         }
+
         $stakeholder = auth('stakeholder')->user();
 
         return $stakeholder && collect($stakeholder->permissions())->contains(fn ($p) => in_array($p->slug, [$permission, 'nominations-manage'], true));

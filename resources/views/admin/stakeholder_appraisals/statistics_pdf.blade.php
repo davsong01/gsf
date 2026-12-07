@@ -35,6 +35,11 @@
         .bar-red { background:#e05252; } .bar-amber { background:#e49b25; } .bar-green { background:#12a875; }
         .chart-legend { color:#718096; font-size:7px; margin:0 0 6px; }
         .chart-legend span { margin-right:12px; }
+        .performance { width:100%; border-spacing:5px 0; margin:0 0 6px; table-layout:fixed; }
+        .performance td { padding:5px 7px; border:1px solid #e2e8f0; background:#f8fafc; }
+        .performance .best { border-left:3px solid #12a875; } .performance .followup { border-left:3px solid #e05252; }
+        .performance-label { color:#718096; font-size:7px; font-weight:bold; text-transform:uppercase; }
+        .performance-value { margin-top:2px; color:#263957; font-size:8px; font-weight:bold; }
         .group-table { page-break-inside:auto; }
         .group-table tr { page-break-inside:auto; page-break-after:auto; }
         .group-table th { background:#182b58; color:#fff; font-size:8px; text-align:left; padding:4px; }
@@ -83,6 +88,11 @@
 
     @foreach([['Officials', $necOfficials, 'Group'], ['Fields', $byField, 'Field'], ['Zones', $byZone, 'Zone']] as [$title, $rows, $groupHeading])
         <h2 style="margin-top:12px">Breakdown by {{ $title }}/Groups</h2>
+        @php
+            $bestGroup = collect($rows)->sortByDesc('evaluation_rate_percent')->first();
+            $followupGroup = collect($rows)->sortBy('evaluation_rate_percent')->first();
+        @endphp
+        @if($bestGroup && $followupGroup && count($rows) > 1)<table class="performance"><tr><td class="best"><div class="performance-label">Strongest evaluation completion</div><div class="performance-value">{{ $bestGroup['Group'] }} · {{ number_format($bestGroup['evaluation_rate_percent'], 1) }}% evaluated ({{ $bestGroup['evaluated_count'] }}/{{ $bestGroup['Stakeholders'] }})</div></td><td class="followup"><div class="performance-label">Most follow-up needed</div><div class="performance-value">{{ $followupGroup['Group'] }} · {{ number_format($followupGroup['evaluation_rate_percent'], 1) }}% evaluated ({{ $followupGroup['evaluated_count'] }}/{{ $followupGroup['Stakeholders'] }})</div></td></tr></table>@elseif($bestGroup)<table class="performance"><tr><td class="best"><div class="performance-label">Evaluation completion</div><div class="performance-value">{{ $bestGroup['Group'] }} · {{ number_format($bestGroup['evaluation_rate_percent'], 1) }}% evaluated ({{ $bestGroup['evaluated_count'] }}/{{ $bestGroup['Stakeholders'] }})</div></td></tr></table>@endif
         <table class="group-table">
             <thead><tr><th class="group">{{ $groupHeading }}</th><th class="total">Total</th><th class="status not-submitted">Not submitted</th><th class="status waiting">Submitted, not evaluated</th><th class="status evaluated">Evaluated</th></tr></thead>
             <tbody>

@@ -332,6 +332,7 @@ class AdminStakeholderAppraisalController extends Controller
                 return [
                     'Group' => $name ?: 'NEC Officials',
                     'Stakeholders' => $total,
+                    'evaluation_rate_percent' => $total ? round(count($peopleByStatus['evaluated']) / $total * 100, 1) : 0,
                     'not_submitted_count' => count($peopleByStatus['not_submitted']),
                     'not_submitted_people' => $peopleByStatus['not_submitted'],
                     'submitted_not_evaluated_count' => count($peopleByStatus['submitted_not_evaluated']),

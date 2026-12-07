@@ -39,6 +39,12 @@
     .section-card-header { padding:.85rem 1rem; border-bottom:1px solid var(--line); }
     .section-card-header h2 { margin:0; color:var(--ink); font-size:1.1rem; font-weight:800; }
     .section-card-header p { margin:.25rem 0 0; color:var(--muted); font-size:.82rem; }
+    .performance-strip { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); background:#fbfcfe; }
+    .performance-item { padding:10px 12px; border:1px solid var(--line); border-left:4px solid var(--green); border-radius:10px; background:#fff; }
+    .performance-item--followup { border-left-color:var(--red); }
+    .performance-label { color:var(--muted); font-size:.68rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+    .performance-value { margin-top:3px; color:var(--ink); font-size:.9rem; font-weight:800; }
+    .performance-value small { color:var(--muted); font-size:.76rem; font-weight:600; }
     .group-table { margin:0; min-width:980px; }
     .statistics-page .table-responsive { max-height:70vh; overflow:auto; }
     .group-table thead { position:sticky; top:0; z-index:3; }
@@ -50,7 +56,7 @@
     .person-list { max-width:280px; color:#607089; font-size:.8rem; line-height:1.55; }
     .person-list span { display:block; }
     .person-list span + span { border-top:1px dashed #edf0f4; padding-top:.2rem; margin-top:.2rem; }
-    @media (max-width:767px) { .statistics-hero .hero-inner { align-items:flex-start!important; flex-direction:column; } .person-list { max-width:220px; } }
+    @media (max-width:767px) { .statistics-hero .hero-inner { align-items:flex-start!important; flex-direction:column; } .person-list { max-width:220px; } .performance-strip { grid-template-columns:1fr; } }
 </style>
 
 <div class="content-body statistics-page">
@@ -97,7 +103,13 @@
     <div class="row g-3 mb-3"><div class="col-md-6"><div class="section-card p-2 d-flex justify-content-between align-items-center"><div><small class="text-muted">Submission rate</small><div class="h5 mb-0">{{ $summary['submission_rate_percent'] }}%</div></div><i class="fa fa-file-text-o fa-lg text-primary"></i></div></div><div class="col-md-6"><div class="section-card p-2 d-flex justify-content-between align-items-center"><div><small class="text-muted">Evaluation rate</small><div class="h5 mb-0">{{ $summary['evaluation_rate_percent'] }}%</div></div><i class="fa fa-check-circle fa-lg text-success"></i></div></div></div>
 
     @foreach([['Officials', $necOfficials, 'Group'], ['Fields', $byField, 'Field'], ['Zones', $byZone, 'Zone']] as [$title, $rows, $groupHeading])
-        <div class="section-card mb-3"><div class="section-card-header"><h2>Statistics by {{ $title }}</h2><p>Counts and names are grouped by {{ strtolower($title) }}.</p></div><div class="table-responsive"><table class="table table-sm group-table align-middle"><thead><tr><th class="ps-3">{{ $groupHeading }}</th><th>Total</th><th>Not submitted</th><th>Submitted, not evaluated</th><th>Evaluated</th></tr></thead><tbody>
+        <div class="section-card mb-3"><div class="section-card-header"><h2>Statistics by {{ $title }}</h2><p>Counts and names are grouped by {{ strtolower($title) }}.</p></div>
+            @php
+                $bestGroup = collect($rows)->sortByDesc('evaluation_rate_percent')->first();
+                $followupGroup = collect($rows)->sortBy('evaluation_rate_percent')->first();
+            @endphp
+            @if($bestGroup && $followupGroup && count($rows) > 1)<div class="performance-strip"><div class="performance-item"><div class="performance-label">Strongest evaluation completion</div><div class="performance-value">{{ $bestGroup['Group'] }} <small>{{ number_format($bestGroup['evaluation_rate_percent'], 1) }}% evaluated · {{ $bestGroup['evaluated_count'] }}/{{ $bestGroup['Stakeholders'] }}</small></div></div><div class="performance-item performance-item--followup"><div class="performance-label">Most follow-up needed</div><div class="performance-value">{{ $followupGroup['Group'] }} <small>{{ number_format($followupGroup['evaluation_rate_percent'], 1) }}% evaluated · {{ $followupGroup['evaluated_count'] }}/{{ $followupGroup['Stakeholders'] }}</small></div></div></div>@elseif($bestGroup)<div class="performance-strip"><div class="performance-item"><div class="performance-label">Evaluation completion</div><div class="performance-value">{{ $bestGroup['Group'] }} <small>{{ number_format($bestGroup['evaluation_rate_percent'], 1) }}% evaluated · {{ $bestGroup['evaluated_count'] }}/{{ $bestGroup['Stakeholders'] }}</small></div></div></div>@endif
+            <div class="table-responsive"><table class="table table-sm group-table align-middle"><thead><tr><th class="ps-3">{{ $groupHeading }}</th><th>Total</th><th>Not submitted</th><th>Submitted, not evaluated</th><th>Evaluated</th></tr></thead><tbody>
             @forelse($rows as $row)<tr><td class="ps-3 group-name">{{ $row['Group'] }}</td><td><strong>{{ $row['Stakeholders'] }}</strong></td><td><span class="count-pill count-pill--red">{{ $row['not_submitted_count'] }}</span><div class="person-list mt-1">@foreach($row['not_submitted_people'] as $index => $person)<span>{{ $index + 1 }}. {{ $person }}</span>@endforeach</div></td><td><span class="count-pill count-pill--amber">{{ $row['submitted_not_evaluated_count'] }}</span><div class="person-list mt-1">@foreach($row['submitted_not_evaluated_people'] as $index => $person)<span>{{ $index + 1 }}. {{ $person }}</span>@endforeach</div></td><td><span class="count-pill count-pill--green">{{ $row['evaluated_count'] }}</span><div class="person-list mt-1">@foreach($row['evaluated_people'] as $index => $person)<span>{{ $index + 1 }}. {{ $person }}</span>@endforeach</div></td></tr>
             @empty<tr><td colspan="5" class="text-center text-muted py-4">No data available.</td></tr>@endforelse
         </tbody></table></div></div>
