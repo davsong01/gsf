@@ -61,6 +61,38 @@ class ConferenceController extends Controller
                 ->unique('user_id')
                 ->values();
 
+            // Until this edition has three unique registrants, use a few people
+            // from previous conference editions so the ticker is not empty or sparse.
+            $fallbackCount = max(0, 3 - $registrations->count());
+            if ($fallbackCount > 0) {
+                $fallbackUserIds = Transaction::query()
+                    ->where('purpose', 'conference')
+                    ->where('registration_status', 'Complete')
+                    ->whereNotNull('user_id')
+                    ->where('conference_edition_id', '<>', $edition->id)
+                    ->when($registrations->isNotEmpty(), fn ($query) => $query->whereNotIn('user_id', $registrations->pluck('user_id')))
+                    ->select('user_id')
+                    ->distinct()
+                    ->inRandomOrder()
+                    ->limit($fallbackCount)
+                    ->pluck('user_id');
+
+                if ($fallbackUserIds->isNotEmpty()) {
+                    $fallbackRegistrations = Transaction::query()
+                        ->with(['user.campus', 'allocationFields'])
+                        ->where('purpose', 'conference')
+                        ->where('registration_status', 'Complete')
+                        ->where('conference_edition_id', '<>', $edition->id)
+                        ->whereIn('user_id', $fallbackUserIds)
+                        ->latest('created_at')
+                        ->get()
+                        ->unique('user_id')
+                        ->values();
+
+                    $registrations = $registrations->concat($fallbackRegistrations);
+                }
+            }
+
             $chapterIds = $registrations
                 ->map(fn ($registration) => $registration->allocationFields->firstWhere('key', 'chapter')?->value)
                 ->filter(fn ($id) => is_numeric($id))
