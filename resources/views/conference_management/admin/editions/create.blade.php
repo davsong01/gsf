@@ -63,6 +63,12 @@
 
                                     </fieldset>
                                 </div>
+                                <div class="col-sm-6 col-md-6">
+                                    <label for="official_phone">Official Phone</label>
+                                    <fieldset class="form-group">
+                                        <input type="tel" class="form-control" name="official_phone" value="{{ old('official_phone') }}" id="official_phone" autocomplete="tel">
+                                    </fieldset>
+                                </div>
 
                                 <div class="col-sm-6 col-md-6">
                                     <label for="start_date">Conference Start Date</label>

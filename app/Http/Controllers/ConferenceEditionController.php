@@ -68,6 +68,7 @@ class ConferenceEditionController extends Controller
         $request->validate([
             'ban' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
             'conference_year' => ['nullable', 'integer', 'min:1900', 'max:2200'],
+            'official_phone' => ['nullable', 'string', 'max:30'],
         ]);
 
         $data = $request->except(['ban', 'banner', 'logo', 'favicon', 'conference_logo', 'conference_favicon']);
@@ -259,6 +260,7 @@ class ConferenceEditionController extends Controller
         $request->validate([
             'ban' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
             'conference_year' => ['nullable', 'integer', 'min:1900', 'max:2200'],
+            'official_phone' => ['nullable', 'string', 'max:30'],
         ]);
 
         $edition = ConferenceEdition::find($request->id);
