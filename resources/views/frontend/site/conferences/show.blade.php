@@ -68,7 +68,8 @@
             .registration-ticker__message strong { font-weight:800; }
             .registration-ticker__close { position:absolute; top:10px; right:10px; display:grid; width:30px; height:30px; place-items:center; border:0; border-radius:50%; color:#71809a; background:transparent; cursor:pointer; font-size:20px; line-height:1; }
             .registration-ticker__close:hover { color:#172744; background:#f0f3f8; }
-            @media(max-width:600px) { .registration-ticker { right:12px; bottom:calc(14px + env(safe-area-inset-bottom)); width:calc(100vw - 24px); padding:13px 42px 13px 13px; border-radius:16px; } .registration-ticker__icon { width:38px; height:38px; flex-basis:38px; } }
+            @media(max-width:767.98px) { .registration-ticker { bottom:calc(var(--site-mobile-nav-height) + .75rem); } }
+            @media(max-width:600px) { .registration-ticker { right:12px; bottom:calc(var(--site-mobile-nav-height) + .75rem); width:calc(100vw - 24px); padding:13px 42px 13px 13px; border-radius:16px; } .registration-ticker__icon { width:38px; height:38px; flex-basis:38px; } }
             @media(prefers-reduced-motion:reduce) { .registration-ticker { transition:none; } }
         </style>
     @endpush
@@ -133,7 +134,7 @@
                         <p>This GSF conference brings students and alumni together for worship, biblical teaching, prayer and fellowship. It is an invitation to grow in faith, deepen lasting relationships and return to campus ready to serve.</p>
                     @endif
                 </div>
-                @if($isRegistrationOpen && $edition->conferenceplans->isNotEmpty())
+                @if($isRegistrationOpen)
                     <a class="button button--gold conference-story-register" href="#conference-registration">Register for this conference <span aria-hidden="true">→</span></a>
                 @endif
             </article>

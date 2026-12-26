@@ -77,7 +77,7 @@
                                     <div class="col-sm-6 col-md-6">
                                         <label for="start_registration">Registration Start date</label>
                                         <fieldset class="form-group">
-                                            <input type="date" class="form-control" name="start_registration" value="{{ old('start_registration') ?? $edition->start_registration }}" id="start_registration">
+                                            <input type="date" class="form-control" name="start_registration" value="{{ old('start_registration', $edition->start_registration ? \Carbon\Carbon::parse($edition->start_registration)->format('Y-m-d') : '') }}" id="start_registration">
                                         </fieldset>
                                     </div>
 
