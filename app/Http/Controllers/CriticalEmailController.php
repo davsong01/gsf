@@ -11,7 +11,16 @@ use Illuminate\Http\Request;
 class CriticalEmailController extends Controller
 {
     public function getContent($data=null){
+        if ($data instanceof Request) {
+            $data = $data->all();
+        }
+
+        if (!is_array($data) || empty($data['type']) || !is_string($data['type'])) {
+            return '';
+        }
+
         $currency_symbol = currency_symbol();
+        $content = '';
 
         switch ($data['type']) {
             case 'conference_registration_welcome_mail':

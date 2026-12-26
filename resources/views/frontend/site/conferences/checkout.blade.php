@@ -66,7 +66,7 @@
         @if($paymentVerificationFailed)
             <div class="conference-flow-alert conference-flow-alert--error mb-4" role="alert">
                 <strong>We couldn’t verify this payment.</strong>
-                <p>{{ session('error') ?: data_get($transaction->api_response, 'message', 'Your registration is still pending.') }}</p>
+                <p>{{ session('error') ?: 'Your registration is still pending while we confirm the payment status.' }}</p>
                 <p>If your account has already been charged, contact the conference team before making another payment.</p>
                 @if($transaction->status !== 'Complete')
                     <a class="conference-flow-button mt-2" href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('checkout.retry', now()->addMinutes(60), ['transaction' => $transaction->id]) }}">Try again with a fresh transaction <span aria-hidden="true">→</span></a>

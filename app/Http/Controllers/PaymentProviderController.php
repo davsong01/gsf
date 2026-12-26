@@ -50,7 +50,9 @@ class PaymentProviderController extends Controller
         }
 
         PaymentProvider::create($validated);
-        return redirect(route('payment-providers.index'))->with('message', 'Operation successful');
+        return redirect()
+            ->route('paymentproviders.index')
+            ->with('message', 'Operation successful');
     }
 
     public function edit(PaymentProvider $paymentprovider)

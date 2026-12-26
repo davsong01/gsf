@@ -208,9 +208,8 @@ class PaymentController extends Controller
 				'expected_total_amount' => $transaction->total_amount,
 			]);
 			if ($admin !== 'admin') {
-				$providerMessage = $verify['verification_message'] ?? null;
 				return redirect()->route('show.checkout', $transaction->id)
-					->with('error', 'We could not verify this payment with the provider. Your registration is still pending.' . ($providerMessage ? ' Provider response: ' . $providerMessage : ''))
+					->with('error', 'We could not verify this payment with the provider. Your registration is still pending.')
 					->with('payment_failed', true);
 			}
 			return $transaction;
