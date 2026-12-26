@@ -702,6 +702,7 @@ Route::middleware(['auth', 'SwitchUser'])->group(function () {
     Route::prefix('conference-plans/{edition}')->name('conference_plans.')->group(function () {
         Route::get('/', [ConferencePlanController::class, 'index'])->name('index');
         Route::get('/create', [ConferencePlanController::class, 'create'])->name('create');
+        Route::get('/registration-field-options', [ConferencePlanController::class, 'registrationFieldOptions'])->name('registration-fields');
         Route::post('/', [ConferencePlanController::class, 'store'])->name('store');
         Route::get('/{conferencePlan}/edit', [ConferencePlanController::class, 'edit'])->name('edit');
         Route::put('/{conferencePlan}', [ConferencePlanController::class, 'update'])->name('update');

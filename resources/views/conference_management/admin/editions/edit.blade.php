@@ -97,6 +97,15 @@
                                             <small class="text-muted">Show brief registration confirmations from completed registrants on this conference page.</small>
                                         </fieldset>
                                     </div>
+                                    @unless($hasActivePlans)
+                                        <div class="col-12">
+                                            <div class="alert alert-warning mb-3" role="alert">
+                                                <strong>No active registration plans are available for this conference.</strong>
+                                                The Register buttons on the public conference page will not have a destination until an active plan is added.
+                                                <a href="{{ route('conference_plans.index', $edition->id) }}" class="alert-link">Manage registration plans</a>.
+                                            </div>
+                                        </div>
+                                    @endunless
 
                                     <div class="col-sm-6 col-md-6">
                                         <label for="ministry_id">Ministry</label>

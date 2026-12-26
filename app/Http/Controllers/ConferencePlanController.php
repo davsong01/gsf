@@ -33,9 +33,22 @@ class ConferencePlanController extends Controller
     {
         $edition = $this->edition;
         
-        $registration_fields = $edition->ministry->fields->where('status', 1)->where('field_usage', 'registration')->sortBy('display_order');
+        $registration_fields = $edition->ministry->fields->where('status', 1)->whereIn('field_usage', ['registration', 'both'])->sortBy('display_order');
         
         return view('admin.conference_plans.create', compact('edition', 'registration_fields'));
+    }
+
+    public function registrationFieldOptions()
+    {
+        abort_unless($this->edition, 404);
+
+        $fields = $this->edition->ministry->fields()
+            ->where('status', 1)
+            ->whereIn('field_usage', ['registration', 'both'])
+            ->orderBy('display_order')
+            ->get(['id', 'label']);
+
+        return response()->json($fields);
     }
 
     /**
@@ -83,7 +96,7 @@ class ConferencePlanController extends Controller
     {
         $edition = $this->edition;
         $conferencePlan = ConferencePlan::where('id', request()->conferencePlan)->first();
-        $registration_fields = $edition->ministry->fields->where('status', 1)->where('field_usage', 'registration')->sortBy('display_order');
+        $registration_fields = $edition->ministry->fields->where('status', 1)->whereIn('field_usage', ['registration', 'both'])->sortBy('display_order');
 
         return view('admin.conference_plans.create', compact('conferencePlan','edition', 'registration_fields'));
     }

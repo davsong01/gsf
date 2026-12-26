@@ -73,6 +73,12 @@
                     <div class="col-md-6">
                         <div class="form-group mb-2">
                             <label for="registration_fields">Registration Fields</label>
+                            <small class="text-muted d-block mb-2">
+                                Select the fields registrants must complete for this plan. Add a new ministry field in another tab, set its usage to Registration or Both and its status to Active, then refresh the choices here.
+                                <a href="{{ route('ministries.fields.create', $edition->ministry_id) }}" target="_blank" rel="noopener">Add a new field</a> ·
+                                <button type="button" class="btn btn-link p-0 align-baseline" id="refresh-registration-fields" data-fields-url="{{ route('conference_plans.registration-fields', $edition->id) }}">Refresh field choices</button>
+                            </small>
+                            <small id="registration-fields-status" class="text-muted d-block" role="status" aria-live="polite"></small>
                             <select name="registration_fields[]" id="registration_fields" class="form-control" required multiple>
                                 @php
                                     $selectedFields = old('registration_fields', isset($conferencePlan->registration_fields) ? $conferencePlan->registration_fields : []);
@@ -89,8 +95,11 @@
 
                     <div class="col-md-6">
                         <div class="form-group mb-2">
-                            <label for="items">Items <small class="text-muted">(Comma or Enter separated)</small></label>
-                            <textarea name="items" id="items" rows="4" class="form-control" placeholder="Enter each item on a new line or separated by commas...">{{ old('items', isset($conferencePlan->items) ? (is_array($conferencePlan->items) ? implode("\n", $conferencePlan->items) : str_replace(',', "\n", $conferencePlan->items)) : '') }}</textarea>
+                            <label for="items">What this plan includes <small class="text-muted">(optional)</small></label>
+                            <small id="items-help" class="form-text text-muted d-block mb-2">
+                                List the benefits or services included with this registration plan, such as meals or accommodation. Each line or comma-separated entry becomes a bullet shown beneath this plan on the public conference page. This does not add questions to the registration form or change the plan price. Leave blank if there are no inclusions to list.
+                            </small>
+                            <textarea name="items" id="items" rows="4" class="form-control" aria-describedby="items-help" placeholder="For example: Meals included&#10;Conference materials&#10;Accommodation">{{ old('items', isset($conferencePlan->items) ? (is_array($conferencePlan->items) ? implode("\n", $conferencePlan->items) : str_replace(',', "\n", $conferencePlan->items)) : '') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -102,4 +111,34 @@
         </div>
     </div>
 </div>
+@push('scripts')
+<script>
+document.getElementById('refresh-registration-fields')?.addEventListener('click', async function () {
+    const button = this;
+    const select = document.getElementById('registration_fields');
+    const status = document.getElementById('registration-fields-status');
+    const selected = new Set(Array.from(select.selectedOptions, option => option.value));
+    button.disabled = true;
+    status.textContent = 'Loading available fields…';
+
+    try {
+        const response = await fetch(button.dataset.fieldsUrl, { headers: { 'Accept': 'application/json' } });
+        if (!response.ok) throw new Error('Could not load fields.');
+        const fields = await response.json();
+        select.replaceChildren(...fields.map(field => {
+            const option = new Option(field.label, field.id, false, selected.has(String(field.id)));
+            return option;
+        }));
+        if (window.jQuery && jQuery.fn.select2 && jQuery(select).hasClass('select2-hidden-accessible')) {
+            jQuery(select).trigger('change');
+        }
+        status.textContent = fields.length ? `${fields.length} active registration fields available.` : 'No active registration fields are available.';
+    } catch (error) {
+        status.textContent = 'Could not refresh fields. Please try again.';
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+@endpush
 @endsection
