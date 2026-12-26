@@ -94,9 +94,15 @@
                 <h3>Registration details</h3>
                 <div class="transaction-detail__body transaction-detail__rows">
                     @forelse($transaction->allocationFields as $field)
+                        @php
+                            $fieldValue = $field->value;
+                            if (in_array(strtolower($field->key), ['chapter', 'chapter_id'], true) && $chapterName) {
+                                $fieldValue = $chapterName;
+                            }
+                        @endphp
                         <div class="transaction-detail__item">
                             <span>{{ \Illuminate\Support\Str::headline($field->key) }}</span>
-                            <strong>{{ $field->value ?: '—' }}</strong>
+                            <strong>{{ $fieldValue ?: '—' }}</strong>
                         </div>
                     @empty
                         <p class="transaction-detail__empty">No additional registration fields were recorded.</p>

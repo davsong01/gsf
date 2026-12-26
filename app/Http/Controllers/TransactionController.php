@@ -117,6 +117,13 @@ class TransactionController extends Controller
             ->where('conference_edition_id', $edition->id)
             ->findOrFail($transactionId);
 
+        $chapterField = $transaction->allocationFields->first(function ($field) {
+            return in_array(strtolower($field->key), ['chapter', 'chapter_id'], true);
+        });
+        $chapterName = $chapterField && is_numeric($chapterField->value)
+            ? Chapter::whereKey($chapterField->value)->value('name')
+            : null;
+
         $isOnlinePayment = strtolower($transaction->location ?? 'online') !== 'on site'
             && $transaction->paymentprovider
             && in_array($transaction->paymentprovider->slug, ['paystack', 'monnify'], true);
@@ -124,7 +131,8 @@ class TransactionController extends Controller
         return view('conference_management.admin.editions.transaction-show', compact(
             'edition',
             'transaction',
-            'isOnlinePayment'
+            'isOnlinePayment',
+            'chapterName'
         ));
     }
 
