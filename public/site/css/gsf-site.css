@@ -1701,6 +1701,7 @@ button { color: inherit; }
 .conference-story-copy { color: var(--ink-soft); font-size: 16px; line-height: 1.8; }
 .conference-story-copy > *:first-child { margin-top: 0; }
 .conference-story-copy > *:last-child { margin-bottom: 0; }
+.conference-story-register { display: inline-flex; margin-top: 24px; }
 .conference-detail-section { min-width: 0; }
 .conference-section-heading { margin-bottom: 17px; }
 .conference-section-heading h2 { margin: 8px 0 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.035em; }
@@ -2326,6 +2327,7 @@ html[data-theme="dark"] .registration-ticker__close:hover { color:var(--ink); ba
         -webkit-backdrop-filter: blur(22px) saturate(1.25);
         backdrop-filter: blur(22px) saturate(1.25);
     }
+    .site-mobile-nav--conference { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .site-mobile-nav a {
         position: relative;
         display: flex;

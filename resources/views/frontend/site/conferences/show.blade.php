@@ -6,6 +6,8 @@
     $speakerMap = $speakers->keyBy('id');
     $dateLabel = $edition->start_date ? formatDates($edition->start_date, $edition->end_date) : 'A GSF gathering';
     $conferenceDescription = trim(html_entity_decode(strip_tags($edition->conference_overview ?: 'A gathering for worship, the Word, fellowship and spiritual growth with GOFAMINT Students’ Fellowship.'), ENT_QUOTES | ENT_HTML5));
+    $heroDescription = trim((string) ($edition->hero_description ?: $conferenceDescription));
+    $conferenceYear = $edition->conference_year ?: ($edition->start_date ? \Carbon\Carbon::parse($edition->start_date)->format('Y') : 'GSF');
     $conferenceUrl = route('conferences.show', $edition->slug);
     $shareTitle = rawurlencode($edition->conference_theme.' — GOFAMINT Students’ Fellowship');
     $shareUrl = rawurlencode($conferenceUrl);
@@ -75,18 +77,17 @@
 @section('content')
 <section class="conference-detail-hero {{ $isUpcoming ? 'has-countdown' : '' }}">
     <div class="site-container conference-detail-hero__content">
-        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('home.index') }}">Home</a><span>·</span><a href="{{ route('conferences.index') }}">GSF Conferences</a><span>·</span><span>{{ $edition->conference_theme }}</span></nav>
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('home.index') }}">Home</a><span>·</span><span>{{ $edition->conference_theme }}</span></nav>
         <div class="eyebrow eyebrow--light"><span></span> {{ $isRegistrationOpen ? 'Registration is open' : ($isUpcoming ? 'Coming up' : 'A GSF conference edition') }}</div>
         <h1>{{ $edition->conference_theme }}</h1>
         <p class="conference-detail-hero__date">{{ $dateLabel }}</p>
-        <p class="conference-detail-hero__lead">{{ \Illuminate\Support\Str::limit($conferenceDescription, 230) }}</p>
+        <p class="conference-detail-hero__lead">{{ \Illuminate\Support\Str::limit($heroDescription, 230) }}</p>
         <div class="conference-detail-hero__actions">
             @if($isRegistrationOpen && $edition->conferenceplans->isNotEmpty())
                 <a class="button button--gold" href="#conference-registration">Explore registration <span aria-hidden="true">↓</span></a>
             @else
                 <a class="button button--gold" href="#conference-story">Explore this edition <span aria-hidden="true">↓</span></a>
             @endif
-            <a class="conference-detail-hero__back" href="{{ route('conferences.index') }}">All conferences <span aria-hidden="true">↗</span></a>
         </div>
     </div>
     @if($isUpcoming)
@@ -113,7 +114,7 @@
 
 <section class="conference-detail-stats">
     <div class="site-container conference-detail-stats__grid">
-        <div><strong>{{ $edition->start_date ? \Carbon\Carbon::parse($edition->start_date)->format('Y') : 'GSF' }}</strong><span>Conference year</span></div>
+        <div><strong>{{ $conferenceYear }}</strong><span>Conference year</span></div>
         @if($showSpeakerSection)<div><strong>{{ $speakers->count() }}</strong><span>{{ $speakers->count() === 1 ? 'Featured speaker' : 'Featured speakers' }}</span></div>@endif
         <div><strong>{{ $dateLabel }}</strong><span>Gathering dates</span></div>
     </div>
@@ -132,6 +133,9 @@
                         <p>This GSF conference brings students and alumni together for worship, biblical teaching, prayer and fellowship. It is an invitation to grow in faith, deepen lasting relationships and return to campus ready to serve.</p>
                     @endif
                 </div>
+                @if($isRegistrationOpen && $edition->conferenceplans->isNotEmpty())
+                    <a class="button button--gold conference-story-register" href="#conference-registration">Register for this conference <span aria-hidden="true">→</span></a>
+                @endif
             </article>
             <div class="conference-overview-visual"><div><img src="{{ $conferenceImageUrl }}" alt="" fetchpriority="high"></div></div>
         </div>
@@ -206,7 +210,7 @@
     </div>
 </section>
 
-<section class="conference-detail-endnote"><div class="site-container"><span>One fellowship. Many gatherings. A lifetime of impact.</span><a href="{{ route('conferences.index') }}">Back to GSF Conferences <span aria-hidden="true">→</span></a></div></section>
+<section class="conference-detail-endnote"><div class="site-container"><span>One fellowship. Many gatherings. A lifetime of impact.</span></div></section>
 
 @if($isRegistrationOpen && $edition->conferenceplans->isNotEmpty())
     <section class="conference-registration-section" id="conference-registration">

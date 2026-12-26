@@ -79,6 +79,12 @@
                                     </fieldset>
                                 </div>
                                 <div class="col-sm-6 col-md-6">
+                                    <label for="conference_year">Conference year</label>
+                                    <fieldset class="form-group">
+                                        <input type="number" class="form-control" name="conference_year" id="conference_year" min="1900" max="2200" value="{{ old('conference_year') }}" placeholder="Defaults to the start date year">
+                                    </fieldset>
+                                </div>
+                                <div class="col-sm-6 col-md-6">
                                     <label for="start_registration">Registration Start date</label>
                                     <fieldset class="form-group">
                                         <input type="date" class="form-control" name="start_registration" value="{{ old('start_registration') }}" id="start_registration" required>
@@ -145,6 +151,12 @@
                                         </fieldset>
                                     </div>
                                 @include('conference_management.admin.editions._banner-upload', ['bannerUrl' => null])
+                                <div class="col-sm-12 col-md-12">
+                                    <label for="hero_description">Hero description</label><small> Short copy shown below the conference date in the page hero.</small>
+                                    <fieldset class="form-group">
+                                        <textarea class="form-control" id="hero_description" name="hero_description" rows="3">{{ old('hero_description') }}</textarea>
+                                    </fieldset>
+                                </div>
                                 <div class="col-sm-12 col-md-12">
                                     <label for="conference_overview">Conference Overview</label><small> You can use html tags here</small>
                                     <fieldset class="form-group  ">
