@@ -61,7 +61,7 @@
                         <div class="card-content">
                             <div class="card-body py-1">
                                 <div class="badge-circle badge-circle-lg badge-circle-light-primary mx-auto mb-50">
-                                    {{ $plan->registered->where('status','Complete')->count() }}
+                                    {{ $plan->successful_registrations_count }}
                                 </div>
                                 <div class="text-muted line-ellipsis">{{ $plan->title }}</div>
                                 <h3 class="mb-0"></h3>

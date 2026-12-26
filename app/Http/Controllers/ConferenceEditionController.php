@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Models\Chapter;
+use App\Models\Transaction;
 use App\Models\Payment;
 use App\Models\Donation;
 use App\Models\Material;
@@ -133,7 +134,11 @@ class ConferenceEditionController extends Controller
         // Materials
         $materials = Material::where('conference_edition_id', $id)->count();
 
-        $plans = ConferencePlan::with('registered')
+        $plans = ConferencePlan::withCount(['registered as successful_registrations_count' => function ($query) {
+                $query->where('purpose', 'conference')
+                    ->where('status', 'Complete')
+                    ->where('registration_status', 'Complete');
+            }])
             ->where('conference_edition_id', $edition->id)
             ->where('status', 1)
             ->get();
@@ -156,44 +161,41 @@ class ConferenceEditionController extends Controller
     public function chart(ConferenceEdition $id)
     {
         if (auth()->user()->role == 1) {
-            $data = User::join('transactions', 'transactions.user_id', '=', 'users.id')
-                ->where('transactions.purpose', 'conference')
-                ->where('transactions.registration_status', 'Complete')
-                ->leftJoin('hostels', 'hostels.id', '=', 'transactions.hostel_id')
-                ->leftJoin('food', 'food.id', '=', 'transactions.food_id')
-                ->leftJoin('chapters', 'chapters.id', '=', 'users.chapter_id')
-                ->leftJoin('zones', 'zones.id', '=', 'chapters.zone_id')
-                ->leftJoin('fields', 'fields.id', '=', 'chapters.field_id')
-                ->where('transactions.conference_edition_id', $id->id)
-                ->where('users.role', '!=', 1)
-                ->select(
-                    'users.family_id',
-                    'transactions.transid',
-                    'transactions.registration_status',
-                    'users.name',
-                    'users.email',
-                    'users.phone',
-                    'chapters.name as chapter',
-                    'chapters.id as chapter_id',
-                    'zones.name as zone',
-                    'fields.name as field',
-                    'transactions.created_at as registration_date',
-                    'transactions.amount_paid',
-                    'transactions.level',
-                    'hostels.name as hostel',
-                    'food.name as foodstand',
-                    'transactions.purpose',
-                    'transactions.location'
-                )
-                ->orderBy('users.created_at', 'desc')
+            $transactions = Transaction::query()
+                ->with(['allocationFields', 'user.campus.zone', 'user.campus.field'])
+                ->where('purpose', 'conference')
+                ->where('status', 'Complete')
+                ->where('registration_status', 'Complete')
+                ->where('conference_edition_id', $id->id)
                 ->get();
 
-            // Merge "Participant" and "Moderator" as "Participants"
-            $data->transform(function ($item) {
-                if (in_array(strtolower(trim($item->level)), ['participant', 'moderator'])) {
-                    $item->level = 'Participants';
-                }
-                return $item;
+            $chapterIds = $transactions
+                ->map(function ($transaction) {
+                    $chapterValue = $transaction->allocationFields->first(fn ($field) => in_array(strtolower($field->key), ['chapter', 'chapter_id'], true))?->value;
+                    return is_numeric($chapterValue) ? (int) $chapterValue : $transaction->user?->chapter_id;
+                })
+                ->filter()
+                ->unique()
+                ->values();
+            $chapters = $chapterIds->isEmpty()
+                ? collect()
+                : Chapter::with(['zone', 'field'])->whereIn('id', $chapterIds)->get()->keyBy('id');
+
+            $data = $transactions->map(function ($transaction) use ($chapters) {
+                $chapterField = $transaction->allocationFields->first(fn ($field) => in_array(strtolower($field->key), ['chapter', 'chapter_id'], true));
+                $chapterValue = $chapterField?->value;
+                $chapterId = is_numeric($chapterValue) ? (int) $chapterValue : $transaction->user?->chapter_id;
+                $chapter = $chapters->get($chapterId) ?? $transaction->user?->campus;
+                $zoneField = $transaction->allocationFields->first(fn ($field) => strtolower($field->key) === 'zone');
+                $fieldField = $transaction->allocationFields->first(fn ($field) => strtolower($field->key) === 'field');
+                $level = strtolower(trim((string) $transaction->level));
+
+                return (object) [
+                    'level' => in_array($level, ['participant', 'moderator'], true) ? 'Participants' : $transaction->level,
+                    'chapter' => $chapter?->name ?: (is_numeric($chapterValue) ? '' : trim((string) $chapterValue)),
+                    'zone' => $chapter?->zone?->name ?: trim((string) ($zoneField?->value ?? '')),
+                    'field' => $chapter?->field?->name ?: trim((string) ($fieldField?->value ?? '')),
+                ];
             });
 
             $buildBreakdown = function (string $property, string $label) use ($data): array {
