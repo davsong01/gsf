@@ -6,6 +6,7 @@ use App\Models\CriticalEmail;
 use App\Models\GeneralSetting;
 use App\Models\Setting;
 use App\Services\EmailService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 class CriticalEmailController extends Controller
@@ -179,9 +180,57 @@ class CriticalEmailController extends Controller
      */
     public function index(Request $request)
     {
-        $emails = CriticalEmail::latest()->orderby('status','ASC')->get();
-        $count = 1;
-        return view('emails.emaillog', compact('emails','count'));
+        $filters = $request->validate([
+            'subject' => ['nullable', 'string', 'max:255'],
+            'recipient' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:sent,pending,failed'],
+            'type' => ['nullable', 'string', 'max:255'],
+            'from_date' => ['nullable', 'date_format:Y-m-d'],
+            'to_date' => [
+                'nullable',
+                'date_format:Y-m-d',
+                ...($request->filled('from_date') ? ['after_or_equal:from_date'] : []),
+            ],
+        ]);
+
+        $query = CriticalEmail::query();
+        foreach (['subject', 'recipient'] as $column) {
+            if (isset($filters[$column])) {
+                $term = strtr($filters[$column], ['!' => '!!', '%' => '!%', '_' => '!_']);
+                $query->whereRaw("$column LIKE ? ESCAPE '!'", ['%'.$term.'%']);
+            }
+        }
+
+        $query
+            ->when(isset($filters['type']), fn ($query) => $query->where('type', $filters['type']))
+            ->when($filters['from_date'] ?? null, fn ($query, $from) => $query->where('created_at', '>=', $from.' 00:00:00'))
+            ->when($filters['to_date'] ?? null, fn ($query, $to) => $query->where('created_at', '<', CarbonImmutable::parse($to)->addDay()->startOfDay()));
+
+        $deliveryStatus = "CASE WHEN status = 1 THEN 'sent' WHEN errors IS NOT NULL AND errors <> '' THEN 'failed' ELSE 'pending' END";
+        $statusCounts = (clone $query)
+            ->selectRaw("$deliveryStatus AS delivery_status, COUNT(*) AS total")
+            ->groupByRaw($deliveryStatus)
+            ->pluck('total', 'delivery_status');
+
+        $emails = $query
+            ->select('*')
+            ->selectRaw("$deliveryStatus AS delivery_status")
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->whereRaw("($deliveryStatus) = ?", [$status]))
+            ->latest()
+            ->orderBy('status')
+            ->orderByDesc('id')
+            ->paginate(25)
+            ->appends($filters);
+
+        if ($emails->currentPage() > $emails->lastPage()) {
+            $request->session()->reflash();
+
+            return redirect()->to($emails->url($emails->lastPage()));
+        }
+
+        $types = CriticalEmail::query()->whereNotNull('type')->where('type', '<>', '')->distinct()->orderBy('type')->pluck('type');
+
+        return view('emails.emaillog', compact('emails', 'filters', 'types', 'statusCounts'));
     }
 
     public function bulkAction(Request $request)

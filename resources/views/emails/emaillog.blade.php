@@ -5,6 +5,17 @@
     .btn i{
         top: 0px !important;
     }
+    .email-log-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+    .email-log-stat { display:block; padding:14px 16px; border:1px solid #dce4ee; border-radius:10px; color:#273949; }
+    .email-log-stat:hover, .email-log-stat[aria-current] { border-color:#3159a5; background:#f2f6ff; color:#253f76; }
+    .email-log-stat span { display:block; }
+    .email-log-stat strong { display:block; margin-top:4px; font-size:1.65rem; line-height:1.1; }
+    @media (max-width: 575px) { .email-log-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .email-log-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 174px),1fr)); gap:12px 16px; }
+    .email-log-filters label { display:block; margin-bottom:.35rem; }
+    .email-log-filters__actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; }
+    .email-log-results { margin:0 0 1rem; }
+    .email-log-paginator { overflow-x:auto; }
     .email-log-preview { display:inline-block; max-width:360px; color:#53647a; font-size:12px; line-height:1.5; }
     .email-log-modal .modal-content { overflow:hidden; border:0; border-radius:14px; }
     .email-log-modal .modal-header,.email-log-modal .modal-footer { padding:15px 20px; border-color:#e8edf1; }
@@ -38,6 +49,66 @@
                     <div class="card-content">
                         <div class="card-body card-dashboard">
 
+                            @php
+                                $statuses = ['sent' => 'Sent', 'pending' => 'Pending', 'failed' => 'Failed'];
+                                $statParams = array_filter(\Illuminate\Support\Arr::except($filters, ['status']), fn ($value) => $value !== null);
+                            @endphp
+
+                            <section class="email-log-stats" aria-label="Email statistics">
+                                @foreach(['' => 'Total emails'] + $statuses as $value => $label)
+                                    <a class="email-log-stat" href="{{ route('criticalEmail.index', $value === '' ? $statParams : $statParams + ['status' => $value]) }}"
+                                        @if(($filters['status'] ?? '') === $value) aria-current="true" @endif>
+                                        <span>{{ $label }}</span>
+                                        <strong>{{ number_format($value === '' ? $statusCounts->sum() : $statusCounts->get($value, 0)) }}</strong>
+                                    </a>
+                                @endforeach
+                            </section>
+
+                            <form method="GET" action="{{ route('criticalEmail.index') }}" class="email-log-filters border-bottom pb-2 mb-2" aria-label="Filter email logs">
+                                <div>
+                                    <label for="email-filter-subject">Subject</label>
+                                    <input class="form-control" id="email-filter-subject" name="subject" type="search"
+                                        maxlength="255" value="{{ $filters['subject'] ?? '' }}" placeholder="Search subject">
+                                </div>
+                                <div>
+                                    <label for="email-filter-recipient">Recipient email</label>
+                                    <input class="form-control" id="email-filter-recipient" name="recipient" type="search"
+                                        maxlength="255" value="{{ $filters['recipient'] ?? '' }}" placeholder="Search email">
+                                </div>
+                                <div>
+                                    <label for="email-filter-status">Delivery status</label>
+                                    <select class="form-control" id="email-filter-status" name="status" data-native-select>
+                                        <option value="">All statuses</option>
+                                        @foreach($statuses as $value => $label)
+                                            <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="email-filter-type">Email type</label>
+                                    <select class="form-control" id="email-filter-type" name="type" data-native-select>
+                                        <option value="">All types</option>
+                                        @foreach($types as $type)
+                                            <option value="{{ $type }}" @selected(($filters['type'] ?? null) === $type)>{{ Str::headline($type) }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="email-filter-from">Logged from</label>
+                                    <input class="form-control" id="email-filter-from" type="date" name="from_date" value="{{ $filters['from_date'] ?? '' }}">
+                                </div>
+                                <div>
+                                    <label for="email-filter-to">Logged through</label>
+                                    <input class="form-control" id="email-filter-to" type="date" name="to_date" value="{{ $filters['to_date'] ?? '' }}">
+                                </div>
+                                <div class="email-log-filters__actions">
+                                    <button type="submit" class="btn btn-primary">Apply filters</button>
+                                    <a href="{{ route('criticalEmail.index') }}" class="btn btn-outline-secondary">Reset</a>
+                                </div>
+                            </form>
+
+                            <p class="email-log-results">Showing {{ $emails->firstItem() ?? 0 }}–{{ $emails->lastItem() ?? 0 }} of {{ number_format($emails->total()) }} emails.</p>
+
                             {{-- Bulk Action Form --}}
                             <form method="POST" action="{{ route('criticalEmail.bulkAction') }}" id="bulkForm">
                                 @csrf
@@ -60,11 +131,11 @@
                                 </div>
 
                                 <div class="table-responsive">
-                                    <table class="table zero-configuration">
+                                    <table class="table">
                                         <thead>
                                             <tr>
                                                 <th>
-                                                    <input type="checkbox" id="selectAll">
+                                                    <input type="checkbox" id="selectAll" aria-label="Select all emails on this page" @disabled($emails->isEmpty())>
                                                 </th>
                                                 <th>S/N</th>
                                                 <th>Type</th>
@@ -76,22 +147,23 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @if(isset($emails) && !empty($emails))
-                                                @foreach($emails as $email)
+                                            @forelse($emails as $email)
                                                 <tr>
                                                     <td>
-                                                        <input type="checkbox" name="emails[]" value="{{ $email->id }}" class="row-checkbox">
+                                                        <input type="checkbox" name="emails[]" value="{{ $email->id }}" class="row-checkbox" aria-label="Select email {{ $email->id }}">
                                                     </td>
 
-                                                    <td>{{ $count++ }}</td>
+                                                    <td>{{ $emails->firstItem() + $loop->index }}</td>
 
                                                     <td>
                                                         {{ $email->type }} <br>
                                                         <small>
-                                                            @if($email->status == 0)
-                                                                <span style="color:red">Pending...</span><br>
+                                                            @if($email->delivery_status === 'sent')
+                                                                <span class="text-success">Sent @if($email->sent_at) at {{ $email->sent_at }} @endif</span><br>
+                                                            @elseif($email->delivery_status === 'failed')
+                                                                <span class="text-danger">Failed</span><br>
                                                             @else
-                                                                <span style="color:green">Sent at {{ $email->sent_at }}</span><br>
+                                                                <span class="text-warning">Pending</span><br>
                                                             @endif
                                                             <br>
                                                             Logged at: {{ $email->created_at }}
@@ -126,13 +198,19 @@
                                                     </td>
                                                 </tr>
 
-                                                @endforeach
-                                            @endif
+                                            @empty
+                                                <tr><td colspan="8" class="text-center text-muted py-3">
+                                                    {{ collect($filters)->filter(fn ($value) => $value !== null)->isNotEmpty() ? 'No emails match these filters.' : 'No emails have been logged yet.' }}
+                                                </td></tr>
+                                            @endforelse
                                         </tbody>
                                     </table>
                                 </div>
                             </form>
                             {{-- End Bulk Form --}}
+                            @if($emails->hasPages())
+                                <div class="email-log-paginator">{{ $emails->links('pagination::bootstrap-4') }}</div>
+                            @endif
 
                             @foreach($emails as $email)
                                 <div class="modal fade email-log-modal" id="emailModal{{ $email->id }}" tabindex="-1" role="dialog" aria-labelledby="emailModalTitle{{ $email->id }}" aria-hidden="true">
