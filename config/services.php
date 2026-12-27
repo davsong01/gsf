@@ -36,6 +36,13 @@ return [
     'stakeholder_master_password' => env('STAKEHOLDER_MASTER_PASSWORD'),
     'blog_schedule_token' => env('BLOG_SCHEDULE_TOKEN'),
 
+    'conference_volunteers' => [
+        'whatsapp_invite_url' => env(
+            'CONFERENCE_VOLUNTEERS_WHATSAPP_URL',
+            'https://chat.whatsapp.com/DYDH6dYFZup8blANXvpZOM?s=cl&p=i&iam=2',
+        ),
+    ],
+
     'facebook' => [
         'graph_version' => env('FACEBOOK_GRAPH_VERSION', 'v26.0'),
     ],

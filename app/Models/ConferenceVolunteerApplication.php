@@ -33,16 +33,16 @@ class ConferenceVolunteerApplication extends Model
         'email' => [
             'label' => 'Email',
             'type' => 'email',
-            'required' => false,
+            'required' => true,
             'max' => 255,
             'autocomplete' => 'email',
             'rules' => ['email:rfc'],
         ],
         'skills' => [
             'label' => 'Skills',
-            'type' => 'checkbox',
+            'type' => 'radio',
             'required' => true,
-            'hint' => 'Select at least one.',
+            'hint' => 'Choose one skill.',
             'options' => [
                 'content_creation' => 'Content Creation',
                 'content_writing' => 'Content Writing',

@@ -258,6 +258,7 @@
 
 .volunteer-feedback h3 { margin: 0 0 5px; }
 .volunteer-feedback p { margin: 0; }
+.volunteer-feedback__action { margin-top: 16px; }
 
 @media (max-width: 767px) {
     .volunteer-hero__layout,

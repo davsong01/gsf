@@ -42,7 +42,7 @@
         <div class="site-container volunteer-apply__layout">
             <div class="volunteer-apply__intro">
                 <h2 id="volunteer-form-title">Volunteer application</h2>
-                <p>Tell us where you’d like to serve. You can choose more than one skill and share a link to your work.</p>
+                <p>Tell us where you’d like to serve and share a link to your work if you have one.</p>
             </div>
 
             <div class="volunteer-card">
@@ -50,6 +50,11 @@
                     <div class="volunteer-feedback" role="status" tabindex="-1">
                         <h3>Application received</h3>
                         <p>Thank you for offering to serve with the GSF conference media team.</p>
+                        @if($whatsappInviteUrl)
+                            <a class="volunteer-button volunteer-feedback__action" href="{{ $whatsappInviteUrl }}" target="_blank" rel="noopener noreferrer">
+                                Join the WhatsApp community <span aria-hidden="true">↗</span>
+                            </a>
+                        @endif
                     </div>
                 @else
                     <form action="{{ route('conference.volunteers.store') }}" method="POST" class="volunteer-form">

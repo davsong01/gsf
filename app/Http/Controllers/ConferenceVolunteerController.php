@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -16,9 +17,17 @@ class ConferenceVolunteerController extends Controller
 {
     public function create(): View
     {
+        $whatsappUrl = config('services.conference_volunteers.whatsapp_invite_url');
+
         return view('frontend.site.conferences.volunteer', [
             'fields' => ConferenceVolunteerApplication::FIELDS,
             'chapters' => $this->chapterNames(),
+            'whatsappInviteUrl' => is_string($whatsappUrl)
+                && Str::isUrl($whatsappUrl, ['https'])
+                && parse_url($whatsappUrl, PHP_URL_HOST) === 'chat.whatsapp.com'
+                && trim(parse_url($whatsappUrl, PHP_URL_PATH) ?? '', '/') !== ''
+                    ? $whatsappUrl
+                    : null,
         ]);
     }
 
@@ -53,8 +62,8 @@ class ConferenceVolunteerController extends Controller
         }
 
         $payload = $request->validate($rules, [
-            'skills.required' => 'Select at least one skill.',
-            'skills.*.in' => 'Select skills from the options provided.',
+            'skills.required' => 'Choose one skill.',
+            'skills.in' => 'Choose a skill from the options provided.',
             'phone.regex' => 'Enter a valid phone number, including the country code if applicable.',
             'fellowship.required' => 'Select a chapter or choose Other.',
             'fellowship_other.required' => 'Enter the name of your assembly.',
