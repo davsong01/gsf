@@ -25,7 +25,6 @@
     <section class="volunteer-hero" aria-labelledby="volunteer-title">
         <div class="site-container volunteer-hero__layout">
             <div class="volunteer-hero__copy">
-                <a class="volunteer-hero__back" href="{{ route('conferences.index') }}"><span aria-hidden="true">←</span> GSF Conferences</a>
                 <p class="volunteer-hero__edition">22nd GSF Biennial Conference</p>
                 <h1 id="volunteer-title">Call for conference <em>volunteers</em></h1>
                 <p class="volunteer-hero__lead">Help tell the story of <strong>The Kingdom Ambassadors</strong>. Share your creative skills with the GSF conference media team.</p>

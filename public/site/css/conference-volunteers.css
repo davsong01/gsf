@@ -36,22 +36,11 @@
     padding-block: clamp(42px, 6.5vw, 94px);
 }
 
-.volunteer-hero__back {
-    display: inline-flex;
-    gap: .6rem;
-    align-items: center;
-    color: #f5dfcd;
-    font-size: .875rem;
-    font-weight: 650;
-}
-
-.volunteer-hero__back:hover { text-decoration: underline; }
-
 .volunteer-hero__edition {
     display: flex;
     align-items: center;
     gap: .75rem;
-    margin: clamp(32px, 5vw, 62px) 0 16px;
+    margin: 0 0 16px;
     color: var(--volunteer-accent);
     font-size: .75rem;
     font-weight: 750;
