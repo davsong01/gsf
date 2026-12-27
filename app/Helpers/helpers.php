@@ -376,9 +376,21 @@ if (!function_exists('rootPermissions')) {
             ],
             [
                 'id' => 27,
-                'slug' => 'enquiries.index',
+                'slug' => 'enquiries-menu',
                 'name' => 'Enquiries',
                 'icon' => 'fa fa-envelope-o',
+                'children' => [
+                    [
+                        'id' => 270,
+                        'slug' => 'enquiries.index',
+                        'name' => 'Contact Enquiries',
+                    ],
+                    [
+                        'id' => 271,
+                        'slug' => 'enquiries.volunteers.index',
+                        'name' => 'Conference Volunteers',
+                    ],
+                ],
             ],
         ];
 
@@ -426,7 +438,9 @@ if (!function_exists('rootPermissions')) {
             'chapters.index' => 14,
             'useremails.index' => 15,
             'criticalEmail.index' => 16,
-            'enquiries.index' => 17,
+            'enquiries-menu' => 17,
+            'enquiries.index' => 1,
+            'enquiries.volunteers.index' => 2,
             'general-settings.edit' => 18,
         ];
 

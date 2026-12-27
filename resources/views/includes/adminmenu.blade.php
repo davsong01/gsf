@@ -2,6 +2,9 @@
 
 @php
     $userPermissions = auth()->user()->permissions ?? [];
+    if (isAdmin()['status']) {
+        $userPermissions = array_merge($userPermissions, ['enquiries.index', 'enquiries.volunteers.index']);
+    }
 @endphp
 
 {!! renderMenuTree(rootPermissions()->toArray(), $userPermissions) !!}

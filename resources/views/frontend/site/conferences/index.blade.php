@@ -14,6 +14,7 @@
         <h1>We gather to grow.<br><em>We leave ready to go.</em></h1>
         <p>Discover the conferences that bring GSF students and alumni together for worship, the Word, friendship and a renewed sense of purpose.</p>
         @if($activeConference)<a class="button button--gold" href="{{ route('conferences.show', $activeConference->slug) }}">Explore the next gathering <span aria-hidden="true">→</span></a>@endif
+        <a class="button button--outline-light" href="{{ route('conference.volunteers.create') }}">Volunteer for the conference <span aria-hidden="true">→</span></a>
     </div>
 </section>
 

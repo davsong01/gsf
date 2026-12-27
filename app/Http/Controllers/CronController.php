@@ -137,7 +137,7 @@ class CronController extends Controller
 
             $res = EmailService::sendEmail($data);
 
-            if (isset($res['status'])) {
+            if ($res['status'] ?? false) {
                 $count++;
                 $email->status = 1;
                 $email->sent_at = now();

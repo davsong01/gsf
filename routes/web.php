@@ -3,6 +3,7 @@
 use App\Errors\Controllers\ErrorLogFileController;
 use App\Errors\Controllers\SystemLogController;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdminConferenceVolunteerController;
 use App\Http\Controllers\AdminReportsController;
 use App\Http\Controllers\AdminStakeholderAppraisalController;
 use App\Http\Controllers\AlumniController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\ConferenceScheduleController;
 use App\Http\Controllers\ConferenceSettingController;
 use App\Http\Controllers\ConferenceSpeakerController;
 use App\Http\Controllers\ConferenceUtilityToolsController;
+use App\Http\Controllers\ConferenceVolunteerController;
 use App\Http\Controllers\CriticalEmailController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\DonationController;
@@ -194,6 +196,11 @@ Route::get('/preview-email/{id}', function ($id) {
 Route::get('/conference', [ConferenceController::class, 'index']);
 Route::get('/conferences', [ConferenceController::class, 'archive'])->name('conferences.index');
 Route::get('/conferences/{slug}', [ConferenceController::class, 'show'])->name('conferences.show');
+Route::get('/call-for-conference-volunteers', [ConferenceVolunteerController::class, 'create'])
+    ->name('conference.volunteers.create');
+Route::post('/call-for-conference-volunteers', [ConferenceVolunteerController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('conference.volunteers.store');
 
 Route::prefix('award')->as('award.')->group(function () {
     Route::get('first-class', [AwardController::class, 'firstClassSubmission'])->name('first-class-entry-submission');
@@ -304,7 +311,14 @@ Route::middleware(['auth', 'SwitchUser'])->group(function () {
     Route::post('stakeholderpersonnel/bulk-action', [StakeholderController::class, 'bulkAction'])->name('stakeholderpersonnel.bulk-action');
     Route::post('stakeholderpersonnel/{stakeholderpersonnel}/resend-credentials', [StakeholderController::class, 'resendCredentials'])->name('stakeholderpersonnel.resend-credentials');
     Route::get('enquiries', [EmailContactController::class, 'index'])->name('enquiries.index');
+    Route::post('enquiries/bulk-action', [EmailContactController::class, 'bulkAction'])->name('enquiries.bulk-action');
     Route::delete('enquiries/{emailContact}', [EmailContactController::class, 'destroy'])->name('enquiries.destroy');
+    Route::controller(AdminConferenceVolunteerController::class)
+        ->prefix('enquiries/conference-volunteers')->name('enquiries.volunteers.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/export', 'export')->name('export');
+            Route::post('/bulk-action', 'bulkAction')->name('bulk-action');
+        });
     Route::resource('stakeholdersetting', StakeholderSettingController::class);
     Route::controller(AdminStakeholderAppraisalController::class)->prefix('stakeholder-appraisals')->name('stakeholderappraisals.')->group(function () {
         Route::get('/', 'index')->name('index');

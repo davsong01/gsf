@@ -51,7 +51,7 @@
 
 // });
 $(document).ready(function () {
-    $('select').select2({
+    $('select:not([data-native-select])').select2({
 	    width: '100%' // need to override the changed default
 	});
 

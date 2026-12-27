@@ -42,12 +42,32 @@
 
     <section class="enquiries-panel" aria-labelledby="enquiry-list-title">
         <div class="enquiries-panel__head"><div><h2 id="enquiry-list-title">Contact messages</h2><p>Showing {{ $enquiries->firstItem() ?? 0 }}–{{ $enquiries->lastItem() ?? 0 }} of {{ number_format($enquiries->total()) }} results.</p></div></div>
+        @if($canBulkDelete && $enquiries->isNotEmpty())
+            @include('admin.enquiries.bulk-actions', ['action' => route('enquiries.bulk-action')])
+        @endif
         <div class="enquiries-table-wrap">
             <table class="enquiries-table">
-                <thead><tr><th>Date</th><th>Enquiry</th><th>Chapter</th><th>Field / zone</th><th>Status</th><th>Message</th><th>Actions</th></tr></thead>
+                <thead>
+                    <tr>
+                        @if($canBulkDelete)
+                            <th scope="col" class="enquiries-table__check">
+                                @if($enquiries->isNotEmpty())
+                                    <input type="checkbox" data-enquiries-select-all aria-label="Select all entries on this page">
+                                @endif
+                            </th>
+                        @endif
+                        <th>Date</th><th>Enquiry</th><th>Chapter</th><th>Field / zone</th><th>Status</th><th>Message</th><th>Actions</th>
+                    </tr>
+                </thead>
                 <tbody>
                     @forelse($enquiries as $enquiry)
                         <tr>
+                            @if($canBulkDelete)
+                                <td class="enquiries-table__check">
+                                    <input type="checkbox" name="ids[]" value="{{ $enquiry->id }}" form="enquiries-bulk-form"
+                                        aria-label="Select enquiry {{ $enquiry->id }} from {{ $enquiry->name ?: 'unknown sender' }}">
+                                </td>
+                            @endif
                             <td class="enquiries-table__date">{{ $enquiry->created_at?->format('d M Y') }}<br>{{ $enquiry->created_at?->format('g:i A') }}</td>
                             <td class="enquiries-person"><strong>{{ $enquiry->name ?: 'Unknown sender' }}</strong><a href="mailto:{{ $enquiry->email }}">{{ $enquiry->email }}</a>@if($enquiry->phone)<br><a href="tel:{{ $enquiry->phone }}">{{ $enquiry->phone }}</a>@endif</td>
                             <td class="enquiries-place">{{ $enquiry->chapter?->name ?: 'National GSF' }}</td>
@@ -68,7 +88,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td class="enquiries-empty" colspan="7"><i class="fa fa-inbox" aria-hidden="true"></i>{{ $search || collect($filters)->filter()->isNotEmpty() ? 'No enquiries match these filters.' : 'No enquiries have been received yet.' }}</td></tr>
+                        <tr><td class="enquiries-empty" colspan="{{ $canBulkDelete ? 8 : 7 }}"><i class="fa fa-inbox" aria-hidden="true"></i>{{ $search || collect($filters)->filter()->isNotEmpty() ? 'No enquiries match these filters.' : 'No enquiries have been received yet.' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
