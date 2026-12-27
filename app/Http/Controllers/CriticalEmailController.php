@@ -207,10 +207,11 @@ class CriticalEmailController extends Controller
             ->when($filters['to_date'] ?? null, fn ($query, $to) => $query->where('created_at', '<', CarbonImmutable::parse($to)->addDay()->startOfDay()));
 
         $deliveryStatus = "CASE WHEN status = 1 THEN 'sent' WHEN errors IS NOT NULL AND errors <> '' THEN 'failed' ELSE 'pending' END";
-        $statusCounts = (clone $query)
-            ->selectRaw("$deliveryStatus AS delivery_status, COUNT(*) AS total")
-            ->groupByRaw($deliveryStatus)
-            ->pluck('total', 'delivery_status');
+        $statusCounts = collect((array) (clone $query)->toBase()->selectRaw("
+            COUNT(CASE WHEN ($deliveryStatus) = 'sent' THEN 1 END) AS sent,
+            COUNT(CASE WHEN ($deliveryStatus) = 'pending' THEN 1 END) AS pending,
+            COUNT(CASE WHEN ($deliveryStatus) = 'failed' THEN 1 END) AS failed
+        ")->first());
 
         $emails = $query
             ->select('*')
