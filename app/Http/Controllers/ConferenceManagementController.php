@@ -73,8 +73,8 @@ class ConferenceManagementController extends Controller
 	{
 		$edition = ConferenceEdition::find($request->edition);
 		$chapters = Chapter::orderBy('name')->get(); //sort in alphabetical order
-		$hostels = Hostel::where('conference_edition_id', $edition->id)->orderBy('name')->get();
-		$foods = Food::where('conference_edition_id', $edition->id)->orderBy('name')->get();
+		$hostels = Hostel::where('status', 'active')->where('conference_edition_id', $edition->id)->orderBy('name')->get();
+		$foods = Food::where('status', 'active')->where('conference_edition_id', $edition->id)->orderBy('name')->get();
 		$type = '';
 
 		$moderator = Transaction::where(['user_id' => auth()->user()->id, 'registration_user_type' => 'moderator', 'conference_edition_id' => $request->edition, 'registration_status' => 'Complete'])->first();
@@ -116,8 +116,8 @@ class ConferenceManagementController extends Controller
         $moderator = Transaction::where(['user_id' => auth()->user()->id, 'registration_user_type' => 'moderator', 'conference_edition_id' => $request->edition, 'registration_status' => 'Complete'])->first();
 
         $chapters = Chapter::all();
-		$hostels = Hostel::where('conference_edition_id', $edition->id)->orderBy('name')->get();
-		$foods = Food::where('conference_edition_id', $edition->id)->orderBy('name')->get();
+		$hostels = Hostel::where('status', 'active')->where('conference_edition_id', $edition->id)->orderBy('name')->get();
+		$foods = Food::where('status', 'active')->where('conference_edition_id', $edition->id)->orderBy('name')->get();
 
 		// Build base query once
 		$plansQuery = ConferencePlan::where('status', 1)
@@ -147,19 +147,19 @@ class ConferenceManagementController extends Controller
 			return abort(404);
 		} else {
 			if ($transaction->user->gender == 'Female') {
-				$hostels = Hostel::where(['conference_edition_id' => $edition->id, 'level' => 'Participant', 'type' => 'Female'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
+				$hostels = Hostel::where(['conference_edition_id' => $edition->id, 'level' => 'Participant', 'type' => 'Female', 'status' => 'active'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
 			}
 
 			if ($transaction->user->gender == 'Male') {
-				$hostels = Hostel::where(['conference_edition_id' => $edition->id, 'level' => 'Participant', 'type' => 'Male'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
+				$hostels = Hostel::where(['conference_edition_id' => $edition->id, 'level' => 'Participant', 'type' => 'Male', 'status' => 'active'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
 			}
 
 			if ($edition->foodstand_field_assignment == 'yes' && in_array($moderator->user->chapter_id, [86])) {
-				$foods = Food::where(['conference_edition_id' => $edition->id, 'level' => 'Participant', 'off_campus' => 'yes'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
+				$foods = Food::where(['conference_edition_id' => $edition->id, 'level' => 'Participant', 'off_campus' => 'yes', 'status' => 'active'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
 
-				Food::where(['level' => 'Participant', 'conference_edition_id' => $edition->id,])->where('capacity', '>', 'allocation')->orderBy('name')->get();
+				Food::where(['level' => 'Participant', 'conference_edition_id' => $edition->id, 'status' => 'active'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
 			} else {
-				$foods = Food::where(['conference_edition_id' => $edition->id, 'level' => 'Participant'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
+				$foods = Food::where(['conference_edition_id' => $edition->id, 'level' => 'Participant', 'status' => 'active'])->where('capacity', '>', 'allocation')->orderBy('name')->get();
 			}
 
 			return view('conference_management.moderator.users.edit', compact('transaction', 'hostels', 'foods', 'chapters', 'edition', 'registrationFields', 'filledFields'));

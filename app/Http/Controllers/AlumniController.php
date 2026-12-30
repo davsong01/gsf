@@ -33,14 +33,14 @@ class AlumniController extends Controller
             $user = User::findorFail($id);
 
             if($user->gender == 'Female'){
-               $hostels = Hostel::whereType('Female')->whereLevel('Alumni')->get();
+               $hostels = Hostel::where('status', 'active')->whereType('Female')->whereLevel('Alumni')->get();
            }
 
            if($user->gender == 'Male'){
-               $hostels = Hostel::whereType('Male')->whereLevel('Alumni')->get();
+               $hostels = Hostel::where('status', 'active')->whereType('Male')->whereLevel('Alumni')->get();
            }
             $chapters = Chapter::actualCampus()->get();
-            $foods = Food::all();
+            $foods = Food::where('status', 'active')->get();
             
             return view('admin.alumni.edit', compact('user', 'hostels', 'foods', 'chapters'));
        }

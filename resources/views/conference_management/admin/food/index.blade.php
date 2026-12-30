@@ -42,6 +42,7 @@
                                                <strong>Capacity: </strong>{{$food->capacity}} <br>
                                                <strong>Allocation: </strong>{{$food->allocation}} <br>
                                                <strong>Allotted to Payment: </strong>{{$food->payments->count()}}
+                                               <br><strong>Status: </strong>{{ ucfirst($food->status) }}
                                             </td>
                                             <td>
                                                 {{ $food?->conferencePlan?->title }} ({{ $food?->conferencePlan?->level }})

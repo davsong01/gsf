@@ -43,6 +43,7 @@
                                                <strong>Capacity: </strong>{{$hostel->capacity}} <br>
                                                <strong>Allocation: </strong>{{$hostel->allocation}} <br>
                                                <strong>Allotted: </strong>{{$hostel->payments->count()}}
+                                               <br><strong>Status: </strong>{{ ucfirst($hostel->status) }}
                                                @if($hostel->description)<br><strong>Description: </strong>{{ $hostel->description }}@endif
                                             </td>
                                             <td>{{ $hostel->type }}</td>

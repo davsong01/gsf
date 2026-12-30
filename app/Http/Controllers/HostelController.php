@@ -71,6 +71,7 @@ class HostelController extends Controller
             'capacity' => 'required|integer|min:1',
             'conference_edition_id' => 'required|exists:conference_editions,id',
             'description' => 'nullable|string',
+            'status' => 'nullable|in:active,inactive',
             'field_ids' => 'nullable|array',
             'chapter_ids' => 'nullable|array'
         ]);
@@ -87,6 +88,7 @@ class HostelController extends Controller
             'capacity' => $data['capacity'],
             'conference_edition_id' => $data['conference_edition_id'],
             'description' => $data['description'] ?? null,
+            'status' => $data['status'] ?? 'active',
             'field_ids' => $data['field_ids'] ?? NULL,
             'chapter_ids' => $data['chapter_ids'] ?? NULL,
         ]);
@@ -118,6 +120,7 @@ class HostelController extends Controller
             'conference_plan_id' => 'required|exists:conference_plans,id',
             'capacity' => 'required|integer|min:1',
             'description' => 'nullable|string',
+            'status' => 'required|in:active,inactive',
             'field_ids' => 'nullable|array',
             'chapter_ids' => 'nullable|array',
         ]);
@@ -132,6 +135,7 @@ class HostelController extends Controller
             'conference_edition_id' => $editionId,
             'level' => $plan->level,
             'description' => $data['description'] ?? null,
+            'status' => $data['status'],
         ]);
         return back()->with('message', 'Update successful!');
     }
@@ -172,7 +176,7 @@ class HostelController extends Controller
     public function getAvailableHostels(Request $request){
         $toDeallocate = Hostel::where('conference_edition_id', $request->edition_id)->where('id', $request->deallocated_hostel_id)->first();
 
-        $hostels = Hostel::withCount('transactions')->where('conference_edition_id', $toDeallocate->conference_edition_id)->where('type', $toDeallocate->type)->where('level', $toDeallocate->level)->where('id', '!=', $toDeallocate->id)->where('allocation', '>', 0)->where('capacity', '>', 0)
+        $hostels = Hostel::withCount('transactions')->where('status', 'active')->where('conference_edition_id', $toDeallocate->conference_edition_id)->where('type', $toDeallocate->type)->where('level', $toDeallocate->level)->where('id', '!=', $toDeallocate->id)->where('allocation', '>', 0)->where('capacity', '>', 0)
         // ->where('field_ids', $toDeallocate->field_ids)->where('chapter_ids', $toDeallocate->chapter_ids)
         ->get(['id','name','allocation']);
 

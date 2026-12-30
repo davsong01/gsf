@@ -72,6 +72,14 @@
                                             <input type="number" id="capacity" name="capacity" class="form-control" value="{{ old('capacity') ?? ($food->capacity ?? '') }}" required>
                                         </fieldset>
 
+                                        <fieldset class="form-group">
+                                            <label for="status">Status</label>
+                                            <select class="form-control" id="status" name="status" required>
+                                                <option value="active" {{ old('status', $food->status ?? 'active') === 'active' ? 'selected' : '' }}>Active</option>
+                                                <option value="inactive" {{ old('status', $food->status ?? 'active') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                            </select>
+                                        </fieldset>
+
                                         @if(isset($food))
                                         <fieldset class="form-group">
                                             <label for="allocation">Allocation</label>

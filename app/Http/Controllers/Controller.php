@@ -146,7 +146,7 @@ class Controller extends BaseController
 
     protected function createNewFood(User $user)
     {
-        $collection = Food::where('level', $user->level == 'Moderator' ? 'Participant' : $user->level)
+        $collection = Food::where('status', 'active')->where('level', $user->level == 'Moderator' ? 'Participant' : $user->level)
             ->orderBy('allocation', 'ASC')->get(); // sort by the lowest allocation
         // Iterate through the collection
         $iterator = 0;

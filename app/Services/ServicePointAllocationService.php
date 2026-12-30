@@ -219,6 +219,7 @@ class ServicePointAllocationService
                     'id' => $newData['new_food_id'],
                     'conference_edition_id' => $conference_edition_id,
                     'conference_plan_id' => $conference_plan_id,
+                    'status' => 'active',
                 ])
                 ->whereColumn('allocation', '<', 'capacity')
                 ->lockForUpdate()
@@ -250,6 +251,7 @@ class ServicePointAllocationService
             $baseQuery = Food::where([
                 'conference_edition_id' => $conference_edition_id,
                 'conference_plan_id' => $conference_plan_id,
+                'status' => 'active',
             ])
             ->whereColumn('allocation', '<', 'capacity');
 
@@ -414,7 +416,7 @@ class ServicePointAllocationService
     {
         return DB::transaction(function () use ($request) {
             $food = Food::findOrFail($request->deallocate);
-            $foodToMerge = Food::findOrFail($request->allocate);
+            $foodToMerge = Food::where('status', 'active')->findOrFail($request->allocate);
 
             $amountToReassign = (int) $request->amount;
 

@@ -178,8 +178,8 @@ class UserController extends Controller
 	public function create(Request $request)
 	{
 		$chapters = Chapter::actualCampus()->orderBy('name')->get(); //sort in alphabetical order
-		$hostels = Hostel::orderBy('name')->get();
-		$foods = Food::all();
+		$hostels = Hostel::where('status', 'active')->orderBy('name')->get();
+		$foods = Food::where('status', 'active')->get();
 		$chapters = Chapter::actualCampus()->get();
 		$portfolios = getCommunityPortfolios();
         $campusDesignations = StakeholderDesignation::select('id','name')->where('type', 'chapter_executive')->orderBy('order')->get();

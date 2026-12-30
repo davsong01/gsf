@@ -49,7 +49,8 @@ class HostelAllocationService
                     'id' => $newData['new_hostel_id'],
                     'conference_edition_id' => $conference_edition_id,
                     'conference_plan_id' => $conference_plan_id,
-                    'type' => $gender
+                    'type' => $gender,
+                    'status' => 'active',
                 ])
                 ->whereColumn('allocation', '<', 'capacity')
                 ->lockForUpdate()
@@ -107,7 +108,8 @@ class HostelAllocationService
             $baseQuery = Hostel::where([
                 'conference_edition_id' => $conference_edition_id,
                 'conference_plan_id' => $conference_plan_id,
-                'type' => $gender
+                'type' => $gender,
+                'status' => 'active',
             ])
             ->whereColumn('allocation', '<', 'capacity');
 
@@ -364,7 +366,7 @@ class HostelAllocationService
     {
         return DB::transaction(function () use ($request) {
             $hostel = Hostel::findOrFail($request->deallocate);
-            $hostelToMerge = Hostel::findOrFail($request->allocate);
+            $hostelToMerge = Hostel::where('status', 'active')->findOrFail($request->allocate);
 
             $amountToReassign = (int) $request->amount;
 

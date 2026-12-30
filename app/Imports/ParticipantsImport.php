@@ -156,8 +156,10 @@ class UsersImport implements ToModel, WithHeadingRow
 			)->validate();
 			}
 
-			$hostel = Hostel::find($hostel_id);
-		$food = Food::find($food_id);
+			$hostel = Hostel::where('status', 'active')->find($hostel_id);
+		$food = Food::where('status', 'active')->find($food_id);
+		$hostel_id = $hostel?->id;
+		$food_id = $food?->id;
 		
 		if($hostel){
 			$hostel->allocation++;

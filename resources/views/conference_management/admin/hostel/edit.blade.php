@@ -67,6 +67,14 @@
                                         <textarea class="form-control" id="description" name="description" rows="4">{{ old('description', $hostel->description ?? '') }}</textarea>
                                     </fieldset>
 
+                                    <fieldset class="form-group">
+                                        <label for="status">Status</label>
+                                        <select class="form-control" id="status" name="status" required>
+                                            <option value="active" {{ old('status', $hostel->status ?? 'active') === 'active' ? 'selected' : '' }}>Active</option>
+                                            <option value="inactive" {{ old('status', $hostel->status ?? 'active') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                        </select>
+                                    </fieldset>
+
                                     <input type="hidden" name="conference_edition_id" value="{{$edition->id}}">
                                     {{-- <fieldset class="form-group">
                                         <label>Conference Plan</label>
