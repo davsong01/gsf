@@ -85,7 +85,7 @@
         </div>
         <div class="member-conference-detail__tools">
             <a href="{{ route('conferencemanagement.index', ['edition' => $edition->id]) }}"><i class="fa fa-arrow-left mr-1"></i> My Conferences</a>
-            @if($payment->registration_status === 'Complete' && $payment->hostel && $payment->food && !empty($edition->template_settings))
+            @if($edition->badge_enabled && $payment->registration_status === 'Complete' && $payment->hostel && $payment->food && !empty($edition->template_settings))
                 <a href="{{ route('participants.card', ['id' => $payment->id, 'edition' => $edition->id]) }}"><i class="fa fa-ticket mr-1"></i> View badge</a>
             @endif
             @if($edition->material && $edition->material->isNotEmpty())

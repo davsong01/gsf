@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'My Profile')
+@section('title', 'My GSF Profile')
 
 @section('item')
 <li class="breadcrumb-item">
@@ -9,7 +9,7 @@
 @endsection
 
 @section('active')
-<li class="breadcrumb-item">My Profile</li>
+<li class="breadcrumb-item">My GSF Profile</li>
 @endsection
 
 @section('content')
@@ -203,7 +203,7 @@
                 <div class="admin-profile-section p-4">
                     <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-4">
                         <div>
-                            <h4 class="mb-1 admin-profile-heading">My Profile</h4>
+                            <h4 class="mb-1 admin-profile-heading">My GSF Profile</h4>
                             <div class="admin-profile-help">Keep your member details and profile photo up to date.</div>
                         </div>
                     </div>

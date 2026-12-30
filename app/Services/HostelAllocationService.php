@@ -248,11 +248,13 @@ class HostelAllocationService
                 DB::commit();
 
                 return [
+                    ...$defaultResponse,
                     'status' => true,
                     'message' => 'Hostel already assigned.',
                     'hostel_id' => $hostel->id,
                     'hostel_name' => $hostel->name,
                     'hostel_description' => $hostel->description,
+                    'hostel_allocation_number' => $transaction->hostel_allocation_number,
                     'hostel_allocation_type' => $allocationType,
                 ];
             }

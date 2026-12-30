@@ -8,55 +8,59 @@
 
 @section('content2')
 <style>
-    .transaction-detail { max-width:1600px; margin:0 auto; padding:24px 28px 40px; }
-    .transaction-detail__header { display:flex; align-items:center; justify-content:space-between; gap:22px; margin-bottom:24px; padding:28px 30px; border:1px solid rgba(255,255,255,.1); border-radius:16px; color:#fff; background:linear-gradient(120deg,#10244a,#193e70); box-shadow:0 14px 34px rgba(16,36,74,.16); }
-    .transaction-detail__header h2 { margin:6px 0; color:#fff; font-family:Georgia,serif; font-size:30px; font-weight:500; letter-spacing:-.025em; }
-    .transaction-detail__header p { margin:0; color:rgba(255,255,255,.72); font-size:14px; }
-    .transaction-detail__eyebrow { color:#e2c46f; font-size:10px; font-weight:850; letter-spacing:.16em; text-transform:uppercase; }
-    .transaction-detail__actions { display:flex; flex-wrap:wrap; gap:9px; justify-content:flex-end; }
-    .transaction-detail__actions .btn { min-height:39px; padding:9px 14px; border-radius:7px; font-size:13px; font-weight:700; }
-    .transaction-detail__actions .btn-outline-secondary { border-color:rgba(255,255,255,.5); color:#fff; }
-    .transaction-detail__actions .btn-outline-secondary:hover { color:#10244a; background:#fff; }
-    .transaction-detail__grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr); gap:20px; align-items:start; }
-    .transaction-detail__card { margin-bottom:20px; overflow:hidden; border:1px solid #e4e9f1; border-radius:13px; background:#fff; box-shadow:0 7px 22px rgba(22,39,75,.055); }
-    .transaction-detail__card h3 { margin:0; padding:17px 21px; border-bottom:1px solid #edf0f5; color:#192b50; font-family:Georgia,serif; font-size:19px; font-weight:600; }
-    .transaction-detail__body { padding:20px 21px; }
-    .transaction-detail__rows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 24px; }
-    .transaction-detail__item { min-width:0; }
-    .transaction-detail__item span { display:block; margin-bottom:6px; color:#7a879b; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; }
-    .transaction-detail__item strong { color:#263653; font-size:15px; font-weight:650; overflow-wrap:anywhere; }
-    .transaction-detail__item--wide { grid-column:1 / -1; }
-    .transaction-detail__amount { display:flex; justify-content:space-between; gap:15px; padding:13px 0; border-bottom:1px solid #edf0f5; color:#66748c; font-size:14px; }
-    .transaction-detail__amount strong { color:#263653; white-space:nowrap; }
-    .transaction-detail__amount--total { padding-top:17px; border-bottom:0; color:#192b50; font-size:16px; font-weight:750; }
-    .transaction-detail__amount--total strong { color:#1b5185; font-size:21px; }
-    .transaction-detail__toolbar { display:flex; flex-wrap:wrap; gap:9px; }
-    .transaction-detail__toolbar form { margin:0; }
-    .transaction-detail pre { max-height:480px; margin:0; padding:15px; overflow:auto; border-radius:8px; color:#263653; background:#f5f7fa; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
-    .transaction-detail__empty { margin:0; color:#75829a; font-size:14px; }
-    @media(max-width:850px) { .transaction-detail__grid { grid-template-columns:1fr; } }
-    @media(max-width:600px) {
-        .transaction-detail { padding:15px; }
-        .transaction-detail__header { flex-direction:column; }
-        .transaction-detail__header { align-items:flex-start; padding:22px; }
-        .transaction-detail__header h2 { font-size:26px; }
-        .transaction-detail__actions { justify-content:flex-start; }
-        .transaction-detail__rows { grid-template-columns:1fr; }
-        .transaction-detail__item--wide { grid-column:auto; }
-    }
+.transaction-detail { padding:24px; background:#f6f8fb; }
+.transaction-detail__header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px; margin-bottom:22px; }
+.transaction-detail__header h2 { margin:0 0 7px; color:#203a5c; font-size:25px; font-weight:600; }
+.transaction-detail__header p { margin:0; color:#7a879b; font-size:13px; overflow-wrap:anywhere; }
+.transaction-detail__eyebrow { display:block; margin-bottom:8px; color:#6480a0; font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+.transaction-detail__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.transaction-detail__actions form { margin:0; }
+.transaction-detail__actions .btn { font-size:12px; padding:10px 13px; border-radius:7px; }
+.transaction-detail__summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:22px; }
+.transaction-detail__stat { padding:18px; border:1px solid #e2e9f2; border-radius:12px; background:white; }
+.transaction-detail__stat > span:not(.badge) { display:block; color:#7a879b; font-size:12px; margin-bottom:10px; }
+.transaction-detail__stat > strong { display:block; color:#28486f; font-size:17px; overflow-wrap:anywhere; }
+.transaction-detail__grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); gap:20px; align-items:start; }
+.transaction-detail__card { margin-bottom:20px; border:1px solid #e2e9f2; border-radius:12px; background:white; overflow:hidden; }
+.transaction-detail__card h3 { margin:0; padding:19px 22px; border-bottom:1px solid #edf1f6; color:#29415f; font-size:17px; font-weight:600; }
+.transaction-detail__body { padding:22px; }
+.transaction-detail__rows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+.transaction-detail__item { min-width:0; }
+.transaction-detail__item > span { display:block; margin-bottom:6px; color:#7a879b; font-size:12px; }
+.transaction-detail__item strong { color:#30435e; font-size:14px; font-weight:500; overflow-wrap:anywhere; }
+.transaction-detail__item--wide { grid-column:1 / -1; }
+.transaction-detail__amount { display:flex; justify-content:space-between; gap:16px; padding:14px 0; border-bottom:1px solid #edf1f6; color:#7a879b; font-size:13px; }
+.transaction-detail__amount strong { color:#30435e; white-space:nowrap; font-weight:500; }
+.transaction-detail__amount--total { border-bottom:0; font-weight:600; color:#29415f; }
+.transaction-detail__amount--total strong { color:#294b75; font-size:22px; font-weight:600; }
+.transaction-detail__toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.transaction-detail__toolbar .btn { font-size:12px; }
+.transaction-detail__toolbar form { margin:0; }
+.transaction-detail__empty { margin:0; color:#7a879b; font-size:13px; }
+.transaction-detail__response { margin-bottom:0; }
+.transaction-detail__response summary { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:19px 22px; color:#29415f; cursor:pointer; font-size:14px; font-weight:600; list-style:none; }
+.transaction-detail__response summary::after { content:'+'; font-size:22px; color:#7791b2; }
+.transaction-detail__response[open] summary::after { content:'−'; }
+.transaction-detail__response summary small { display:block; font-size:12px; font-weight:400; color:#7a879b; margin-top:5px; }
+.transaction-detail pre { max-height:360px; margin:0; padding:16px; overflow:auto; border:1px solid #e5eaf1; border-radius:8px; background:#f6f8fb; color:#465c78; font-size:12px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:991px) { .transaction-detail__grid { grid-template-columns:1fr; } }
+@media(max-width:575px) { .transaction-detail { padding:16px; } .transaction-detail__summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .transaction-detail__rows { grid-template-columns:1fr; } .transaction-detail__header h2 { font-size:22px; } }
 </style>
 
 <div class="content-body transaction-detail">
-    @include('includes.alerts')
 
     <header class="transaction-detail__header">
         <div>
-            <h2>Transaction details</h2>
+            <span class="transaction-detail__eyebrow">Conference payment</span>
+            <h2>{{ $transaction->name ?: 'Transaction details' }}</h2>
             <p>Reference {{ $transaction->transid }} · {{ $transaction->created_at?->format('d M Y, g:i a') }}</p>
         </div>
         <div class="transaction-detail__actions">
-            <a class="btn btn-outline-secondary" href="{{ route('conference.transactions', $edition->id) }}">Back to transactions</a>
-            <a class="btn btn-light" href="{{ route('conference.transactions.receipt', [$edition->id, $transaction->id]) }}">Download receipt</a>
+            <a class="btn btn-outline-secondary" href="{{ route('conference.transactions', $edition->id) }}"><i class="fa fa-arrow-left mr-1" aria-hidden="true"></i>Back to transactions</a>
+            @if(auth()->user()->role == 1 && $transaction->status === 'Complete' && $transaction->user_id)
+                <a class="btn btn-outline-primary" href="{{ route('conference.participants.edit', ['id' => $transaction->id, 'edition' => $edition->id]) }}"><i class="fa fa-user mr-1" aria-hidden="true"></i>View registration</a>
+            @endif
+            <a class="btn btn-primary" href="{{ route('conference.transactions.receipt', [$edition->id, $transaction->id]) }}"><i class="fa fa-download mr-1" aria-hidden="true"></i>Download receipt</a>
             @if(auth()->user()->conference_role === 'superadmin' && $transaction->status !== 'Complete')
                 <button class="btn btn-info" type="button" data-toggle="modal" data-target="#editTransactionModal">Update transaction</button>
             @endif
@@ -69,19 +73,24 @@
         </div>
     </header>
 
+    <div class="transaction-detail__summary">
+        <div class="transaction-detail__stat"><span>Payment status</span><span class="badge {{ $transaction->status === 'Complete' ? 'badge-light-success' : 'badge-light-warning' }}">{{ $transaction->status }}</span></div>
+        <div class="transaction-detail__stat"><span>Registration status</span><strong>{{ $transaction->registration_status ?: '—' }}</strong></div>
+        <div class="transaction-detail__stat"><span>Total paid</span><strong>{!! currency_symbol() !!}{{ number_format((float) ($transaction->total_amount ?? $transaction->amount_paid), 2) }}</strong></div>
+        <div class="transaction-detail__stat"><span>Registration plan</span><strong>{{ $transaction->conferenceplan?->title ?? $transaction->level ?? '—' }}</strong></div>
+    </div>
     <div class="transaction-detail__grid">
         <div>
             <section class="transaction-detail__card">
-                <h3>Registration</h3>
+                <h3>Registrant details</h3>
                 <div class="transaction-detail__body transaction-detail__rows">
-                    <div class="transaction-detail__item"><span>Participant</span><strong>{{ $transaction->name ?: '—' }}</strong></div>
+                    <div class="transaction-detail__item"><span>Registrant</span><strong>{{ $transaction->name ?: '—' }}</strong>
+                    </div>
                     <div class="transaction-detail__item"><span>Email</span><strong>{{ $transaction->email ?: '—' }}</strong></div>
                     <div class="transaction-detail__item"><span>Phone</span><strong>{{ $transaction->phone ?: '—' }}</strong></div>
                     <div class="transaction-detail__item"><span>Registration plan</span><strong>{{ $transaction->conferenceplan->title ?? '—' }}</strong></div>
                     <div class="transaction-detail__item"><span>Participant level</span><strong>{{ $transaction->level ?: '—' }}</strong></div>
                     <div class="transaction-detail__item"><span>Registration type</span><strong>{{ ucfirst($transaction->registration_user_type ?? '—') }}</strong></div>
-                    <div class="transaction-detail__item"><span>Transaction status</span><strong><span class="badge badge-{{ $transaction->status === 'Complete' ? 'success' : 'warning' }}">{{ $transaction->status }}</span></strong></div>
-                    <div class="transaction-detail__item"><span>Registration status</span><strong>{{ $transaction->registration_status ?: '—' }}</strong></div>
                     <div class="transaction-detail__item"><span>Payment location</span><strong>{{ $transaction->location ?: 'Online' }}</strong></div>
                     <div class="transaction-detail__item"><span>Conference edition</span><strong>{{ $edition->conference_theme }}</strong></div>
                     @if($transaction->remarks)
@@ -91,7 +100,7 @@
             </section>
 
             <section class="transaction-detail__card">
-                <h3>Registration details</h3>
+                <h3>Conference registration fields</h3>
                 <div class="transaction-detail__body transaction-detail__rows">
                     @forelse($transaction->allocationFields as $field)
                         @php
@@ -110,28 +119,18 @@
                 </div>
             </section>
 
-            <section class="transaction-detail__card">
-                <h3>Provider response</h3>
-                <div class="transaction-detail__body">
-                    @if($transaction->api_response)
-                        <pre id="provider-response-json">{{ json_encode($transaction->api_response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
-                    @else
-                        <pre id="provider-response-json" hidden></pre>
-                        <p id="provider-response-empty" class="transaction-detail__empty">No provider response has been recorded.</p>
-                    @endif
-                </div>
-            </section>
+
         </div>
 
         <aside>
             <section class="transaction-detail__card">
-                <h3>Payment summary</h3>
+                <h3>Payment breakdown</h3>
                 <div class="transaction-detail__body">
                     <div class="transaction-detail__item"><span>Provider</span><strong>{{ $transaction->paymentprovider->name ?? '—' }}</strong></div>
                     <div class="transaction-detail__item" style="margin-top:16px"><span>Provider reference</span><strong>{{ $transaction->provider_reference ?: 'Not available' }}</strong></div>
-                    <div class="transaction-detail__amount" style="margin-top:14px"><span>Registration amount</span><strong>₦{{ number_format((float) $transaction->amount_paid, 2) }}</strong></div>
-                    <div class="transaction-detail__amount"><span>Provider charge</span><strong>₦{{ number_format((float) $transaction->provider_charge, 2) }}</strong></div>
-                    <div class="transaction-detail__amount transaction-detail__amount--total"><span>Total paid</span><strong>₦{{ number_format((float) ($transaction->total_amount ?? $transaction->amount_paid), 2) }}</strong></div>
+                    <div class="transaction-detail__amount" style="margin-top:14px"><span>Registration amount</span><strong>{!! currency_symbol() !!}{{ number_format((float) $transaction->amount_paid, 2) }}</strong></div>
+                    <div class="transaction-detail__amount"><span>Provider charge</span><strong>{!! currency_symbol() !!}{{ number_format((float) $transaction->provider_charge, 2) }}</strong></div>
+                    <div class="transaction-detail__amount transaction-detail__amount--total"><span>Total paid</span><strong>{!! currency_symbol() !!}{{ number_format((float) ($transaction->total_amount ?? $transaction->amount_paid), 2) }}</strong></div>
 
                     @if($isOnlinePayment && auth()->user()->conference_role === 'superadmin')
                         <div class="transaction-detail__toolbar">
@@ -140,10 +139,21 @@
                                 <button id="provider-requery-button" class="btn btn-info" type="submit">Requery provider</button>
                             </form>
                         </div>
-                        <small class="text-muted d-block mt-2">Queries the provider directly and displays its unmodified JSON response. Requery does not complete the registration.</small>
+                        <small class="text-muted d-block mt-2">Retrieve the latest payment verification response.</small>
                     @elseif(strtolower($transaction->location ?? 'online') === 'on site')
                         <small class="text-muted d-block mt-2">Provider requery is unavailable for on-site payments.</small>
                     @endif
+            <details id="provider-response-panel" class="transaction-detail__card transaction-detail__response mt-2" open>
+                <summary><div>Provider response<small>View the recorded payment verification details.</small></div></summary>
+                <div class="transaction-detail__body">
+                    @if($transaction->api_response)
+                        <pre id="provider-response-json" aria-live="polite">{{ json_encode($transaction->api_response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
+                    @else
+                        <pre id="provider-response-json" aria-live="polite" hidden></pre>
+                        <p id="provider-response-empty" class="transaction-detail__empty">No provider response has been recorded.</p>
+                    @endif
+                </div>
+            </details>
                 </div>
             </section>
 
@@ -158,6 +168,7 @@
             @endif
         </aside>
     </div>
+
 </div>
 
 @if(auth()->user()->conference_role === 'superadmin' && $transaction->status !== 'Complete')
@@ -208,9 +219,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const button = document.getElementById('provider-requery-button');
     const output = document.getElementById('provider-response-json');
     const empty = document.getElementById('provider-response-empty');
+    const responsePanel = document.getElementById('provider-response-panel');
 
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
+        responsePanel.open = true;
+        output.hidden = false;
+        output.textContent = 'Querying provider…';
+        if (empty) empty.hidden = true;
         button.disabled = true;
         button.textContent = 'Querying provider…';
 

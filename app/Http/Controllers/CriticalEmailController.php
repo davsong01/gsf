@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CriticalEmail;
+use App\Models\ConferenceEdition;
 use App\Models\GeneralSetting;
 use App\Models\Setting;
 use App\Services\EmailService;
@@ -26,6 +27,10 @@ class CriticalEmailController extends Controller
         switch ($data['type']) {
             case 'conference_registration_welcome_mail':
                 $account = "<a style='color: white;text-decoration: none;background-color: #29166f;padding: 7px;border-radius: 5px;' href='". route('conferencemanagement.index', ['edition' => $data['conference_edition_id']])."'>Login</a>";
+                $badgeEnabled = !empty($data['conference_edition_id'])
+                    ? (bool) (ConferenceEdition::whereKey($data['conference_edition_id'])->value('badge_enabled') ?? true)
+                    : true;
+                $badgeInstruction = $badgeEnabled ? ' and print your ID card' : '';
 
                 $content = "Dear ".$data['name']. ", <br><br>
                     Your registration for GSF National conference is successful. <br><br>Below are the details of your registration <br><br>
@@ -50,7 +55,7 @@ class CriticalEmailController extends Controller
                     Serivce Point Allocation Number: " . $data['allocated_service_point_data']['service_point_allocation_number'] . "<br><br>";
                 }
 
-                $content .= "Kindly login to you dashboard with the following details to view your profile and print ID card: <br><br><strong>Family ID: </strong>".$data['family_id']."<br>
+                $content .= "Kindly login to you dashboard with the following details to view your profile{$badgeInstruction}: <br><br><strong>Family ID: </strong>".$data['family_id']."<br>
                     <strong>Password: </strong>".$data['phone']. "<br><br>You can login and change your password for confidential reasons<br><br>". $account."<br><br>Thanks.";
                 # code...
                 break;

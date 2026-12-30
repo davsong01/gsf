@@ -50,13 +50,14 @@ class EmailService
         switch ($type) {
             case 'conference_registration_welcome_mail':
                 $subject = "Welcome to {$conferenceTheme}";
+                $badgeInstruction = ($transaction->edition->badge_enabled ?? true) ? ' and print your ID card' : '';
                 $content = "
                 Dear {$transaction->name}, <br><br>
                 Your registration for {$conferenceTheme} is successful. <br><br>
                 Below are the details of your registration: <br><br>
                 {$registrationDetails}
                 <strong>Allocation Details:</strong><br>{$allocationDetails}
-                Kindly login to your dashboard to view your profile and print your ID card:<br><br>
+                Kindly login to your dashboard to view your profile{$badgeInstruction}:<br><br>
                 {$loginDetails}
                 Thanks.";
                 break;

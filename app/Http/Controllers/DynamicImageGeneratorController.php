@@ -11,8 +11,11 @@ class DynamicImageGeneratorController extends Controller
 {
     public function generateTemplatePreview(Request $request, $edition_id)
     {
+        $edition = ConferenceEdition::findOrFail($edition_id);
+        abort_unless($edition->badge_enabled, 404);
+
         try {
-            $settings = ConferenceEdition::where('id', $edition_id)->first()->template_settings ?? null;
+            $settings = $edition->template_settings;
             $request['location'] = 'template_previews';
             
             $preview = DynamicImageGeneratorService::generatePreview($request, $settings);

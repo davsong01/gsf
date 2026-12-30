@@ -66,7 +66,7 @@
 <div class="content-body member-dashboard">
     @include('includes.alerts')
     <section class="member-dashboard__hero">
-        <div class="member-dashboard__intro"><div class="member-dashboard__eyebrow">Your GSF member portal</div><h1>Welcome, {{ $user->name }}.</h1><p>Everything you need for your GSF membership, in one place. Update your details or pick up where you left off with your conferences.</p><div class="member-dashboard__hero-actions"><a class="member-dashboard__button member-dashboard__button--primary" href="{{ route('conferencemanagement.index') }}"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> My conferences</a><a class="member-dashboard__button" href="{{ route('member.profile') }}"><i class="fa fa-user-o" aria-hidden="true"></i> Update profile</a></div></div>
+        <div class="member-dashboard__intro"><div class="member-dashboard__eyebrow">Your GSF member portal</div><h1>Welcome, {{ $user->name }}.</h1><p>Manage your GSF member and directory profile, or pick up where you left off with your conferences.</p><div class="member-dashboard__hero-actions"><a class="member-dashboard__button member-dashboard__button--primary" href="{{ route('conferencemanagement.index') }}"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> My conferences</a>@if($latestActiveConferenceTransaction)<a class="member-dashboard__button" href="{{ route('conferencemanagement.show', ['conferencemanagement' => $latestActiveConferenceTransaction->id, 'edition' => $latestActiveConferenceTransaction->conference_edition_id]) }}"><i class="fa fa-pencil-square-o" aria-hidden="true"></i> Conference details</a>@endif</div></div>
         <div class="member-dashboard__identity"><span>Member ID</span><strong>{{ $user->family_id ?: 'Pending assignment' }}</strong></div>
     </section>
 
@@ -92,8 +92,11 @@
         <aside class="member-panel">
             <header class="member-panel__head"><div><h2>Quick access</h2><p>Choose where you want to go.</p></div></header>
             <div class="member-dashboard__actions">
-                <a class="member-action" href="{{ route('member.profile') }}"><i class="fa fa-user-circle-o"></i><span><strong>My profile</strong><small>Update your member and directory details</small></span><b>→</b></a>
-                <a class="member-action" href="{{ route('conferencemanagement.index') }}"><i class="fa fa-calendar"></i><span><strong>My conferences</strong><small>Open registrations, badges and allocations</small></span><b>→</b></a>
+                <a class="member-action" href="{{ route('member.profile') }}"><i class="fa fa-user-circle-o"></i><span><strong>My GSF Profile</strong><small>Update your member and directory details</small></span><b>→</b></a>
+                @if($latestActiveConferenceTransaction)
+                    <a class="member-action" href="{{ route('conferencemanagement.show', ['conferencemanagement' => $latestActiveConferenceTransaction->id, 'edition' => $latestActiveConferenceTransaction->conference_edition_id]) }}"><i class="fa fa-pencil-square-o"></i><span><strong>Update conference details</strong><small>Edit your latest active conference registration</small></span><b>→</b></a>
+                @endif
+                <a class="member-action" href="{{ route('conferencemanagement.index') }}"><i class="fa fa-calendar"></i><span><strong>My conferences</strong><small>Open registrations and allocations</small></span><b>→</b></a>
                 <a class="member-action" href="{{ route('conferences.index') }}"><i class="fa fa-compass"></i><span><strong>Explore conferences</strong><small>Discover upcoming GSF gatherings</small></span><b>↗</b></a>
                 @if($user->slug)<a class="member-action" href="{{ route('user.single', $user->slug) }}" target="_blank"><i class="fa fa-address-card-o"></i><span><strong>Public profile</strong><small>See how your directory profile appears</small></span><b>↗</b></a>@endif
             </div>

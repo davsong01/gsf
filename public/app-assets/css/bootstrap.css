@@ -46,19 +46,74 @@
 .textandvideosdiv{
   display: none;
 }
-.actions:hover {
-    
-    color: white;
+/* Shared table actions: match icon boxes across Font Awesome and Boxicons. */
+a.actions,
+button.actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    margin: 0 3px 0 0;
+    border: 1px solid #dce6f3;
+    border-radius: 6px;
+    background: #f0f5fc;
+    color: #3869a4;
+    font-size: 14px !important;
+    font-weight: 500;
+    line-height: 1;
+    vertical-align: middle;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
 }
 
-.actions {
-    padding: 3px;
-    background-color:#29166f;
-    color:white;
-    font-size: 21px !important;
-    font-weight: bolder;
-    border-radius: 5px;
-    margin: 1px;
+a.actions:hover,
+button.actions:hover {
+    color: #24558d;
+    background: #e3edfb;
+    border-color: #b5cdeb;
+    text-decoration: none;
+}
+
+a.actions:focus-visible,
+button.actions:focus-visible {
+    outline: 2px solid #5a8dee;
+    outline-offset: 2px;
+}
+
+.actions:is([title*="delete" i], [title*="remove" i], [data-original-title*="delete" i], [data-original-title*="remove" i]) {
+    color: #c34b57;
+    background: #fff2f3;
+    border-color: #f3dce0;
+}
+
+.actions:is([title*="delete" i], [title*="remove" i], [data-original-title*="delete" i], [data-original-title*="remove" i]):hover {
+    color: #a72d3a;
+    background: #ffe3e7;
+    border-color: #eab6bf;
+}
+
+a.actions > i,
+button.actions > i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    vertical-align: middle;
+    box-shadow: none;
 }
 
 .hide-menu{

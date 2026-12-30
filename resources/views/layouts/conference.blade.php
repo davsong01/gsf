@@ -2,6 +2,9 @@
 @section('content')
 @php
     $isAdmin = isAdmin()['status'] ?? false;
+    $activeConferencePlanId = isset($transaction) && request()->routeIs('conference.participants.edit')
+        ? $transaction->conference_plan_id
+        : ($selectedConferencePlan->id ?? null);
 @endphp
 <div class="content-body">
   <!-- Dashboard Analytics Start -->
@@ -24,7 +27,7 @@
                         @if($edition->conferenceplans && $edition->conferenceplans->where('status', 1)->count())
                             @foreach($edition->conferenceplans->where('status', 1) as $plan)
                                 <li class="nav-item">
-                                    <a class="nav-link {{ Request::is('conferenceparticipants/'.$plan->level.'/'.$edition->id.'/'.$plan->slug) ? 'active' : '' }}"
+                                    <a class="nav-link {{ (Request::is('conferenceparticipants/'.$plan->level.'/'.$edition->id.'/'.$plan->slug) || (string)$activeConferencePlanId === (string)$plan->id) ? 'active' : '' }}"
                                     href="{{ route('conference.participants', [
                                             'type' => $plan->level,
                                             'edition' => $edition->id,

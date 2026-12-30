@@ -24,26 +24,28 @@
 
                         <div style="padding:20px">
                             @if($transaction->registration_user_type != 'moderator')
-                                @if($canDownload)
-                                    <a href="{{ route('participants.card', ['id' => $transaction->id, 'edition' => $edition->id]) }}"
-                                    class="btn btn-primary glow">
-                                        <i class="fa fa-print"></i> View/Download Badge
-                                    </a>
-
-                                    @if(!empty($edition->material))
-                                        <a href="{{ route('materials.index', ['edition' => $edition->id, 'payment_id' => $transaction->id]) }}"
-                                        class="btn btn-info glow">
-                                            <i class="fa fa-print"></i> View/Download Conference Materials
+                                @if($edition->badge_enabled)
+                                    @if($canDownload)
+                                        <a href="{{ route('participants.card', ['id' => $transaction->id, 'edition' => $edition->id]) }}"
+                                        class="btn btn-primary glow">
+                                            <i class="fa fa-print"></i> View/Download Badge
+                                        </a>
+                                    @else
+                                        <a href="#"
+                                        onclick="return false;"
+                                        data-toggle="tooltip"
+                                        data-placement="top"
+                                        title="You must complete registration to use this button"
+                                        class="btn btn-primary glow disabled">
+                                            <i class="fa fa-print"></i> View/Download Badge
                                         </a>
                                     @endif
-                                @else
-                                    <a href="#"
-                                    onclick="return false;"
-                                    data-toggle="tooltip"
-                                    data-placement="top"
-                                    title="You must complete registration to use this button"
-                                    class="btn btn-primary glow disabled">
-                                        <i class="fa fa-print"></i> View/Download Badge
+                                @endif
+
+                                @if($canDownload && !empty($edition->material))
+                                    <a href="{{ route('materials.index', ['edition' => $edition->id, 'payment_id' => $transaction->id]) }}"
+                                    class="btn btn-info glow">
+                                        <i class="fa fa-print"></i> View/Download Conference Materials
                                     </a>
                                 @endif
                             @endif

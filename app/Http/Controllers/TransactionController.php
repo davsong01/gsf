@@ -78,10 +78,11 @@ class TransactionController extends Controller
         }
 
         if($request->filled('status')){
-            if($request->status == 'pending'){
+            $status = strtolower(trim((string) $request->status));
+            if($status === 'pending'){
                 $mainQuery = $mainQuery->whereIn('status', ['Pending','Initiated']);
             }else{
-                $mainQuery = $mainQuery->where('status', $request->status);
+                $mainQuery = $mainQuery->where('status', ucfirst($status));
             }
         }
 
@@ -98,7 +99,7 @@ class TransactionController extends Controller
                 'transactions.xlsx'
             );
         }else {
-            $transactions = $mainQuery->paginate(50);
+            $transactions = $mainQuery->paginate(50)->withQueryString();
         }
 
         return view('conference_management.admin.editions.transactions', compact('transactions', 'edition', 'count', 'chapters', 'zones', 'fields'));

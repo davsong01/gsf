@@ -122,26 +122,30 @@ class ConferenceEditionController extends Controller
         $pending_registration = $pending->count();
         $completed_registration = $complete->count();
 
-        // Financials
-        $total = $complete
-            ->filter(fn ($t) => $t->isSystemPayment())
-            ->where('status', 'Complete')
-            // ->where('purpose', 'conference')
-            ->sum('total_amount');
+        // Use completed conference payments as the shared source for both
+        // the payment total and each plan's count. Registration completion
+        // can lag behind a successfully completed payment.
+        $completedPayments = $transactions
+            ->where('purpose', 'conference')
+            ->where('status', 'Complete');
+
+        $total = $completedPayments->sum('total_amount');
 
         $donations = $edition->donations->sum('amount');
 
         // Materials
         $materials = Material::where('conference_edition_id', $id)->count();
 
-        $plans = ConferencePlan::withCount(['registered as successful_registrations_count' => function ($query) {
-                $query->where('purpose', 'conference')
-                    ->where('status', 'Complete')
-                    ->where('registration_status', 'Complete');
-            }])
-            ->where('conference_edition_id', $edition->id)
+        $plans = ConferencePlan::where('conference_edition_id', $edition->id)
             ->where('status', 1)
             ->get();
+
+        $plans->each(function ($plan) use ($completedPayments) {
+            $plan->setAttribute(
+                'successful_registrations_count',
+                $completedPayments->where('conference_plan_id', $plan->id)->count()
+            );
+        });
 
         return view('conference_management.admin.index', compact(
             'plans',
@@ -188,10 +192,7 @@ class ConferenceEditionController extends Controller
                 $chapter = $chapters->get($chapterId) ?? $transaction->user?->campus;
                 $zoneField = $transaction->allocationFields->first(fn ($field) => strtolower($field->key) === 'zone');
                 $fieldField = $transaction->allocationFields->first(fn ($field) => strtolower($field->key) === 'field');
-                $level = strtolower(trim((string) $transaction->level));
-
                 return (object) [
-                    'level' => in_array($level, ['participant', 'moderator'], true) ? 'Participants' : $transaction->level,
                     'chapter' => $chapter?->name ?: (is_numeric($chapterValue) ? '' : trim((string) $chapterValue)),
                     'zone' => $chapter?->zone?->name ?: trim((string) ($zoneField?->value ?? '')),
                     'field' => $chapter?->field?->name ?: trim((string) ($fieldField?->value ?? '')),
@@ -200,7 +201,6 @@ class ConferenceEditionController extends Controller
 
             $buildBreakdown = function (string $property, string $label) use ($data): array {
                 $groups = $data
-                    ->filter(fn ($item) => strtolower(trim($item->level)) === 'participants')
                     ->groupBy(fn ($item) => trim((string) ($item->{$property} ?? '')) ?: 'Unassigned')
                     ->map(fn ($items) => $items->count())
                     ->sortDesc();
@@ -273,7 +273,7 @@ class ConferenceEditionController extends Controller
 
         $edition->update($data);
 
-        if(!empty($request->template)){
+        if ($edition->badge_enabled && $request->hasFile('template')) {
             $generator = new DynamicImageGeneratorService();
             $generator->updateSettings($request, $edition);
         }

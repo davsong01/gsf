@@ -4,6 +4,18 @@
 <li class="breadcrumb-item">Create Conference Edition</li>
 @endsection
 @section('content2')
+<style>
+    .badge-settings-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .badge-settings-switch { position: relative; display: inline-flex; flex: 0 0 48px; width: 48px; height: 26px; margin: 0; cursor: pointer; }
+    .badge-settings-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .badge-settings-switch span { position: absolute; inset: 0; border-radius: 20px; background: #aeb7c2; transition: background .15s ease; }
+    .badge-settings-switch span::after { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; content: ''; transition: transform .15s ease; }
+    .badge-settings-switch input:checked + span { background: #392080; }
+    .badge-settings-switch input:checked + span::after { transform: translateX(22px); }
+    .badge-settings-switch input:focus-visible + span { outline: 3px solid rgba(57, 32, 128, .3); outline-offset: 2px; }
+    .badge-settings-label { display: inline-block; width: auto; max-width: calc(100% - 60px); margin: 0; line-height: 1.5; cursor: pointer; }
+    .badge-settings-help { display: block; margin-top: 8px; line-height: 1.5; }
+</style>
 <div class="content-body">
     <section id="input-with-icons">
         <script src="https://cdn.ckeditor.com/4.24.0/standard/ckeditor.js"></script>
@@ -129,20 +141,26 @@
                                     </div>
 
 
-                                    <div class="col-sm-6 col-md-6 d-none" id="hostelAssignmentWrapper">
+                                    <div class="col-sm-6 col-md-6" id="hostelAssignmentWrapper">
                                         <label for="hostel_assignment_type">Hostel Assignment Type</label>
                                         <fieldset class="form-group">
                                             <select class="form-control" name="hostel_assignment_type" id="hostel_assignment_type">
-
+                                                <option value="">Select...</option>
+                                                @foreach (hostelAssignmentTypes() as $key => $value)
+                                                    <option value="{{ $key }}" {{ old('hostel_assignment_type', $edition->hostel_assignment_type ?? '') == $key ? 'selected' : '' }}>{{ $value }}</option>
+                                                @endforeach
                                             </select>
                                         </fieldset>
                                     </div>
 
-                                    <div class="col-sm-6 col-md-6 d-none" id="servicePointWrapper">
+                                    <div class="col-sm-6 col-md-6" id="servicePointWrapper">
                                         <label for="service_point_assignment_type">Service Point Assignment Type</label>
                                         <fieldset class="form-group">
                                             <select class="form-control" name="service_point_assignment_type" id="service_point_assignment_type">
-
+                                                <option value="">Select...</option>
+                                                @foreach (servicePointAssignmentTypes() as $key => $value)
+                                                    <option value="{{ $key }}" {{ old('service_point_assignment_type', $edition->service_point_assignment_type ?? '') == $key ? 'selected' : '' }}>{{ $value }}</option>
+                                                @endforeach
                                             </select>
                                         </fieldset>
                                     </div>
@@ -340,12 +358,27 @@
                                 <?php
                                     $service = new App\Services\DynamicImageGeneratorService;
                                     $template_settings = $edition->template_settings ?? [];
+                                    $badgesEnabled = (bool) old('badge_enabled', $edition->badge_enabled ?? true);
                                 ?>
                                 <div class="row">
                                     <div class="col-sm-12 col-md-12">
                                         <h3>Badge Settings</h3>
                                     </div>
 
+                                    <div class="col-12 mb-3">
+                                        <input type="hidden" name="badge_enabled" value="0">
+                                        <div class="badge-settings-toggle">
+                                            <label class="badge-settings-switch" for="badge_enabled">
+                                            <input type="checkbox" id="badge_enabled" name="badge_enabled" value="1" {{ $badgesEnabled ? 'checked' : '' }}>
+                                                <span aria-hidden="true"></span>
+                                            </label>
+                                            <label class="badge-settings-label" for="badge_enabled">Enable conference badges for participants</label>
+                                        </div>
+                                        <small class="text-muted badge-settings-help">When disabled, participants will not see or be able to open badge downloads.</small>
+                                    </div>
+
+                                    <div id="badge-configuration" class="col-12" @unless($badgesEnabled) hidden @endunless>
+                                    <div class="row">
                                     <div class="col-sm-6 col-md-6">
                                         <label for="template">
                                             @if(isset($template_settings['template']))
@@ -441,6 +474,8 @@
                                             <i class="fa fa-spinner fa-spin"></i>
                                         </span>
                                     </div>
+                                    </div>
+                                    </div>
                                 </div>
 
                                 <button class="btn btn-primary" style="width:100%; margin-top:10px" type="submit">Update</button>
@@ -464,6 +499,20 @@
 </div>
 <script>
     $(document).ready(function () {
+        const badgeEnabledInput = document.getElementById('badge_enabled');
+        const badgeConfiguration = document.getElementById('badge-configuration');
+
+        function syncBadgeConfiguration() {
+            const enabled = badgeEnabledInput.checked;
+            badgeConfiguration.hidden = !enabled;
+            badgeConfiguration.querySelectorAll('input, select, textarea, button').forEach(function (control) {
+                control.disabled = !enabled;
+            });
+        }
+
+        badgeEnabledInput.addEventListener('change', syncBadgeConfiguration);
+        syncBadgeConfiguration();
+
         $('#addRowButton').on('click', function () {
             let lastChild = $("#templateRows").children().last();
             let lastId = $(lastChild).attr('id');
@@ -592,62 +641,6 @@
                 console.warn("No ID found to remove.");
             }
         });
-
-        const hostelWrapper = $('#hostelAssignmentWrapper');
-        const hostelSelect = $('#hostel_assignment_type');
-        const serviceWrapper = $('#servicePointWrapper');
-        const serviceSelect = $('#service_point_assignment_type');
-
-        const existingHostelValue = "{{ $edition->hostel_assignment_type ?? '' }}";
-        const existingServiceValue = "{{ $edition->service_point_assignment_type ?? '' }}";
-
-        function populateSelect($select, options, selectedValue = '') {
-            $select.empty().append('<option value="">Select...</option>');
-            if (options && typeof options === 'object') {
-                $.each(options, function (key, value) {
-                    const isSelected = key == selectedValue ? 'selected' : '';
-                    $select.append(`<option value="${key}" ${isSelected}>${value}</option>`);
-                });
-            }
-        }
-
-        function toggleAssignmentFields(ministryId) {
-            hostelWrapper.addClass('d-none');
-            serviceWrapper.addClass('d-none');
-            
-            if (!ministryId) return;
-
-            $.ajax({
-                url: `/ministry/${ministryId}/assignment-types`,
-                type: 'GET',
-                success: function (fields) {
-                    if (!fields || !fields.length) return;
-
-                    fields.forEach(field => {
-                        if (field.name === 'hostel_assignment_type') {
-                            hostelWrapper.removeClass('d-none');
-                            populateSelect(hostelSelect, field.options, existingHostelValue);
-                        }
-
-                        if (field.name === 'service_point_assignment_type') {
-                            serviceWrapper.removeClass('d-none');
-                            populateSelect(serviceSelect, field.options, existingServiceValue);
-                        }
-                    });
-                },
-                error: function () {
-                    console.error('Failed to fetch ministry allocation fields.');
-                }
-            });
-        }
-
-        $('#ministry_id').on('change', function () {
-            toggleAssignmentFields($(this).val());
-        });
-
-        // Auto-load when editing
-        const selectedMinistry = $('#ministry_id').val();
-        if (selectedMinistry) toggleAssignmentFields(selectedMinistry);
 
     });
 

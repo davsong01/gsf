@@ -508,15 +508,22 @@ class ConferenceManagementController extends Controller
 			$update['name'] = $paymentupdate['name'] = $data['registration_fields']['name'] ?? $user->name;
 			$update['gender'] = $paymentupdate['gender'] = $data['registration_fields']['gender'] ?? $user->gender;
 
-			// handle gender change, automatic hostel
-			if ($update['gender'] != $user->gender || ($isAdmin && $request->hostel_id != $transaction->hostel_id )) {
+			// Reallocate a hostel when gender changes, an admin changes it, or none is assigned.
+			$hostelSelectionChanged = $isAdmin
+				&& $request->has('hostel_id')
+				&& $request->hostel_id != $transaction->hostel_id;
+			$hostelNeedsAllocation = $update['gender'] != $user->gender
+				|| $hostelSelectionChanged
+				|| empty($transaction->hostel_id);
+
+			if ($hostelNeedsAllocation) {
 				$paymentArray = array_merge($data, $transaction->ToArray());
 				$paymentArray['gender'] = $update['gender'];
 
 				$paymentArray['field_id'] = $transaction?->user?->campus?->id;
 				$paymentArray['setting'] = $setting;
 
-                if($isAdmin && $request->has('hostel_id') && $request['hostel_id'] != $transaction->hostel_id){
+				if ($hostelSelectionChanged) {
 					$paymentArray['new_hostel_id'] = $request['hostel_id'] ?? null;
                 }
 
@@ -526,18 +533,19 @@ class ConferenceManagementController extends Controller
 
 				$data['allocated_hostel_data'] = $hostel_allocation;
 
-				$paymentupdate['hostel_allocation_number'] = $hostel_allocation['hostel_allocation_number'];
-				$paymentupdate['hostel_allocation_type'] = $hostel_allocation['hostel_allocation_type'];
-				$paymentupdate['hostel_id'] = $hostel_allocation['hostel_id'];
+				if ($hostel_allocation['status']) {
+					$paymentupdate['hostel_allocation_number'] = $hostel_allocation['hostel_allocation_number'] ?? $transaction->hostel_allocation_number;
+					$paymentupdate['hostel_allocation_type'] = $hostel_allocation['hostel_allocation_type'] ?? $transaction->hostel_allocation_type;
+					$paymentupdate['hostel_id'] = $hostel_allocation['hostel_id'] ?? $transaction->hostel_id;
 
-                if (!$hostel_allocation['status'] && empty($hostel_allocation['hostel_id'])) {
+					if ($oldHostel && $oldHostel->id != $hostel_allocation['hostel_id']) {
+						HostelAllocationService::reduceHostelAllocation($oldHostel);
+					}
+				} elseif ($update['gender'] != $user->gender || $hostelSelectionChanged) {
 					DB::rollBack();
 					return back()->with('error', $hostel_allocation['message'] ?? 'There is no available hostel at the moment. Changes not saved!');
 				}
 
-                if (!isset($hostel_allocation['reason']) && $oldHostel && $oldHostel->id != $hostel_allocation['hostel_id']) {
-                    HostelAllocationService::reduceHostelAllocation($oldHostel);
-                }
 			}
 
 			// handle password
@@ -545,25 +553,35 @@ class ConferenceManagementController extends Controller
 				$update['password'] = Hash::make($request['password']);
 			}
 
-			// handle food change
-			if ($request->has('food_id') && $request['food_id'] != $transaction->food_id && $isAdmin) {
+			// Retry service-point allocation when none is assigned; admins can also choose a replacement.
+			$servicePointSelectionChanged = $isAdmin
+				&& $request->has('food_id')
+				&& $request->food_id != $transaction->food_id;
+			$servicePointNeedsAllocation = $servicePointSelectionChanged || empty($transaction->food_id);
+
+			if ($servicePointNeedsAllocation) {
                 $oldServicePoint = $transaction->food;
 				$paymentArray = array_merge($data, $transaction->ToArray());
 				$paymentArray['field_id'] = $transaction?->user?->campus?->id;
 
-				$paymentArray['new_food_id'] = $request['food_id'];
+				if ($servicePointSelectionChanged) {
+					$paymentArray['new_food_id'] = $request['food_id'];
+				}
 				$service_point = ServicePointAllocationService::assignFoodStand($transaction, $paymentArray);
 
 				$data['allocated_service_point_data'] = $service_point;
-				$paymentupdate['service_point_allocation_number'] = $service_point['service_point_allocation_number'];
-				$paymentupdate['service_point_allocation_type'] = $service_point['service_point_allocation_type'];
-				$paymentupdate['food_id'] = $service_point['service_point_allocation_id'];
+				if ($service_point['status']) {
+					$paymentupdate['service_point_allocation_number'] = $service_point['service_point_allocation_number'];
+					$paymentupdate['service_point_allocation_type'] = $service_point['service_point_allocation_type'];
+					$paymentupdate['food_id'] = $service_point['service_point_allocation_id'];
 
-                if (!isset($service_point['reason']) && $oldServicePoint && $oldServicePoint->id != $service_point['service_point_allocation_id'] && $isAdmin) {
-                    ServicePointAllocationService::reduceFoodStandAllocation($oldServicePoint);
-                }
-			} else {
-				$paymentupdate['food_id'] = $transaction->food_id;
+					if ($oldServicePoint && $oldServicePoint->id != $service_point['service_point_allocation_id']) {
+						ServicePointAllocationService::reduceFoodStandAllocation($oldServicePoint);
+					}
+				} elseif ($servicePointSelectionChanged) {
+					DB::rollBack();
+					return back()->with('error', $service_point['message'] ?? 'There is no available service point at the moment. Changes not saved!');
+				}
 			}
 
 			$user->update($update);
@@ -644,18 +662,27 @@ class ConferenceManagementController extends Controller
 	public function participants($type = '', $edition = '', $slug = '')
 	{
 		if (auth()->user()->role == 1) {
-			$participants = Transaction::with('user')->where('conference_edition_id', $edition)->wherehas('user')->where('level', $type);
+            $planQuery = ConferencePlan::where('conference_edition_id', $edition)->where('level', $type);
+            $selectedConferencePlan = $slug
+                ? (clone $planQuery)->where('slug', $slug)->firstOrFail()
+                : ((clone $planQuery)->count() === 1 ? $planQuery->first() : null);
+
+			$participants = Transaction::with(['user.campus', 'allocationFields', 'conferenceplan'])->where('conference_edition_id', $edition)->wherehas('user')->where('level', $type);
+            if ($selectedConferencePlan) {
+                $participants->where('conference_plan_id', $selectedConferencePlan->id);
+            }
 
             if(request()->filled('registration_user_type')){
                 $participants->where('registration_user_type', request()->registration_user_type);
             }
 
             $participants = $participants->latest()->get();
-            $import_type = $slug;
+            $import_type = $selectedConferencePlan?->slug ?? $slug;
+            $chapterNames = Chapter::pluck('name', 'id');
 
 			$edition = ConferenceEdition::find($edition);
 
-			return view('conference_management.admin.users.index', compact('participants', 'edition', 'type', 'import_type'));
+			return view('conference_management.admin.users.index', compact('participants', 'edition', 'type', 'import_type', 'selectedConferencePlan', 'chapterNames'));
 		}
 	}
 
@@ -718,6 +745,14 @@ class ConferenceManagementController extends Controller
 		// return back()->with('error', 'This feature is not available yet');
 		$payment = Transaction::where('id', $id)->with('user', 'hostel')->first();
         $user = auth()->user();
+
+        if (!$payment) {
+            abort(404);
+        }
+
+        if (!$payment->edition?->badge_enabled) {
+            abort(404);
+        }
 
 		if ($payment->registration_status != 'Complete'  && $user->role <> 1) {
 			return back()->with('error', 'You must complete registration before viewing this resource');

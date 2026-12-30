@@ -22,6 +22,7 @@ class ConferenceEdition extends Model
         'faq_ids' => 'array',
         'speaker_ids' => 'array',
         'registration_tickers_enabled' => 'boolean',
+        'badge_enabled' => 'boolean',
     ];
 
     public function transactions(){

@@ -1,7 +1,7 @@
 @extends('layouts.conference')
 @section('title', 'Conference Participants')
 @section('active')
-<li class="breadcrumb-item">{{ $edition->conference_theme }} Participants ({{ $type }})</li>
+<li class="breadcrumb-item">{{ $edition->conference_theme }} · {{ $selectedConferencePlan?->title ?? $type }} participants</li>
 @endsection
 @section('content2')
 <div class="content-body">
@@ -11,7 +11,7 @@
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
-                        <h4 class="card-title">All {{ $type }}s</h4>
+                        <h4 class="card-title">{{ $selectedConferencePlan?->title ?? $type }} participants</h4>
                         <div class="">
                             <a href="{{ route('conference.participants.create', ['edition'=>$edition->id, 'type'=>$type]) }}" class="btn btn-primary mt-1">Add new</a>
                             <a class="btn btn-info mt-1" href="{{ route('conferenceusers.import.index', ['edition'=>$edition->id,'type'=>$type, 'import_type' => $import_type]) }}">Import {{ $type }}</a>
@@ -28,6 +28,7 @@
                                             <th>Date & Allocation Data</th>
                                             <th>Avatar</th>
                                             <th>Details</th>
+                                            <th>Campus / Chapter</th>
                                             <th>Amount</th>
                                             <th>Uploaded by</th>
                                             <th>Actions</th>
@@ -87,6 +88,15 @@
                                                 </small>
                                             </td>
                                             <td>
+                                                @php
+                                                    $registeredChapter = $participant->allocationFields->first(fn ($field) => in_array(strtolower($field->key), ['chapter', 'chapter_id'], true))?->value;
+                                                    $campusName = is_numeric($registeredChapter)
+                                                        ? $chapterNames->get((int) $registeredChapter)
+                                                        : $registeredChapter;
+                                                @endphp
+                                                {{ $campusName ?: ($participant->user?->campus?->name ?? '—') }}
+                                            </td>
+                                            <td>
                                                 <strong>Amount: </strong>{!! currency_symbol() !!}{{ number_format($participant->amount_paid) }} <br>
                                                 <strong>Pro. Charge: </strong>{!! currency_symbol() !!}{{ number_format($participant->provider_charge) }} <br>
                                                 <strong>Total Paid: </strong>{!! currency_symbol() !!}{{ number_format($participant->total_amount ?? $participant->amount_paid) }} <br>
@@ -104,7 +114,7 @@
                                                     href="{{ route('switchuser', ['edition'=>$edition->id,'id'=>$participant->user->id]) }}"><i
                                                         class="fa fa-unlock actions"></i>
                                                 </a>
-                                                @if($participant->registration_status == 'Complete')
+                                                @if($edition->badge_enabled && $participant->registration_status == 'Complete')
                                                 <a class="actions" data-toggle="tooltip" title=" Print/download Conferene I.D" href="{{ route('participants.card', $participant->id) }}"> <i class="fa fa-print actions"></i></
                                                 </a>
 

@@ -52,9 +52,9 @@
             <label class="form-label">Status</label>
             <select name="status" class="form-control">
                 <option value="">All Status</option>
-                <option value="Initiated" {{ request()->status == 'Initiated' ? 'selected' : '' }}>Initiated</option>
-                <option value="Pending" {{ request()->status == 'Pending' ? 'selected' : '' }}>Pending</option>
-                <option value="Complete" {{ request()->status =='Complete' ? 'selected' : '' }}>Complete</option>
+                <option value="Initiated" {{ strtolower(trim((string) request('status'))) === 'initiated' ? 'selected' : '' }}>Initiated</option>
+                <option value="Pending" {{ strtolower(trim((string) request('status'))) === 'pending' ? 'selected' : '' }}>Pending</option>
+                <option value="Complete" {{ strtolower(trim((string) request('status'))) === 'complete' ? 'selected' : '' }}>Complete</option>
             </select>
         </div>
         <!-- Field -->

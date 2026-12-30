@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ConferenceEdition;
+use App\Models\ConferencePlan;
 use App\Models\Food;
 use App\Models\Payment;
 use App\Models\Transaction;
@@ -202,7 +203,16 @@ class ServicePointAllocationService
         try {
             $setting = $transaction->edition;
             $conference_edition_id = $transaction->conference_edition_id;
-            $conference_plan_id = $transaction->conference_plan_id;
+            $conference_plan_ids = [$transaction->conference_plan_id];
+
+            // Presidents use the same active service points configured for Participants.
+            if ($transaction->level === 'President') {
+                $conference_plan_ids = ConferencePlan::where('conference_edition_id', $conference_edition_id)
+                    ->where('level', 'Participant')
+                    ->where('status', 1)
+                    ->pluck('id')
+                    ->all();
+            }
 
             $allocationType = $setting->service_point_assignment_type ?? 'random';
 
@@ -218,9 +228,9 @@ class ServicePointAllocationService
                 $food = Food::where([
                     'id' => $newData['new_food_id'],
                     'conference_edition_id' => $conference_edition_id,
-                    'conference_plan_id' => $conference_plan_id,
                     'status' => 'active',
                 ])
+                ->whereIn('conference_plan_id', $conference_plan_ids)
                 ->whereColumn('allocation', '<', 'capacity')
                 ->lockForUpdate()
                 ->first();
@@ -248,11 +258,9 @@ class ServicePointAllocationService
             }
 
             // --- BASE QUERY ---
-            $baseQuery = Food::where([
-                'conference_edition_id' => $conference_edition_id,
-                'conference_plan_id' => $conference_plan_id,
-                'status' => 'active',
-            ])
+            $baseQuery = Food::where('conference_edition_id', $conference_edition_id)
+            ->whereIn('conference_plan_id', $conference_plan_ids)
+            ->where('status', 'active')
             ->whereColumn('allocation', '<', 'capacity');
 
             $food = null;

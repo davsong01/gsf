@@ -51,9 +51,19 @@ class AccountController extends Controller
 			$edition = activeConferenceEdition();
 			$transactions = $user->transactions()
 				->with(['edition', 'conferenceplan'])
+				->orderByDesc('created_at')
 				->get();
+			$latestActiveConferenceTransaction = $user->transactions()
+				->with(['edition', 'conferenceplan'])
+				->where('purpose', 'conference')
+				->whereHas('edition', fn ($query) => $query->where('status', 'active'))
+				->join('conference_editions', 'transactions.conference_edition_id', '=', 'conference_editions.id')
+				->orderByDesc('conference_editions.start_date')
+				->orderByDesc('transactions.created_at')
+				->select('transactions.*')
+				->first();
 
-			return view('admin.users.dashboard', compact('user', 'edition', 'transactions'));
+			return view('admin.users.dashboard', compact('user', 'edition', 'transactions', 'latestActiveConferenceTransaction'));
 		}
 
 	}

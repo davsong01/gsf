@@ -162,7 +162,7 @@
                     @media (max-width:600px) { .conference-registration-card__head { flex-direction:column; } .conference-registration-card__stat { text-align:left; } .conference-registration-card__chart { height:280px; } }
                 </style>
                 <div class="conference-registration-card__head">
-                    <div><span class="conference-registration-card__eyebrow">Registration overview</span><h4 id="multiBarChartTitle" class="conference-registration-card__title">Participants by chapter</h4><p id="multiBarChartHint" class="conference-registration-card__hint">Completed registrations grouped by chapter.</p></div>
+                    <div><span class="conference-registration-card__eyebrow">Registration overview</span><h4 id="multiBarChartTitle" class="conference-registration-card__title">Registrations by chapter</h4><p id="multiBarChartHint" class="conference-registration-card__hint">Completed registrations across all plans, grouped by chapter.</p></div>
                     <div class="conference-registration-card__stat"><span>Total shown</span><strong id="multiBarChartTotal">—</strong></div>
                 </div>
                 <div class="conference-registration-card__body">
@@ -213,10 +213,10 @@
                             const sourceDatasets = breakdown.datasets || [];
                             const labels = sourceLabels.slice();
                             const datasets = sourceDatasets.map(function (dataset) { return Object.assign({}, dataset, { data: (dataset.data || []).slice() }); });
-                            document.getElementById('multiBarChartTitle').textContent = 'Participants by ' + key.slice(0, -1);
+                            document.getElementById('multiBarChartTitle').textContent = 'Registrations by ' + key.slice(0, -1);
                             document.getElementById('multiBarChartHint').textContent = key === 'chapters'
-                                ? 'All chapters ranked by completed registrations.'
-                                : 'Completed registrations grouped by ' + key.slice(0, -1) + '.';
+                                ? 'All chapters ranked by completed registrations across every conference plan.'
+                                : 'Completed registrations across all plans, grouped by ' + key.slice(0, -1) + '.';
                             if (chartInstance) {
                                 chartInstance.destroy();
                                 chartInstance = null;

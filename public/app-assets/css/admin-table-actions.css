@@ -1,0 +1,48 @@
+/* One action control across all admin tables, independent of legacy button classes. */
+.app-content table .admin-table-actions { white-space: nowrap; }
+.app-content table .admin-table-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 32px;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 2px 4px 2px 0 !important;
+    border: 1px solid #dce6f3 !important;
+    border-radius: 6px !important;
+    background: #f0f5fc !important;
+    color: #3869a4 !important;
+    box-shadow: none !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
+    text-decoration: none !important;
+    overflow: hidden;
+}
+.app-content table .admin-table-action > :not(i):not(svg) { display: none !important; }
+.app-content table .admin-table-action > i,
+.app-content table .admin-table-action > svg {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    position: static !important;
+    transform: none !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+}
+.app-content table .admin-table-action:hover { background: #e3edfb !important; border-color: #b5cdeb !important; }
+.app-content table .admin-table-action-danger { color: #c34b57 !important; background: #fff2f3 !important; border-color: #f3dce0 !important; }
+.app-content table .admin-table-action-danger:hover { background: #ffe3e7 !important; border-color: #eab6bf !important; }
+.app-content table .admin-table-action:focus-visible { outline: 2px solid #5a8dee; outline-offset: 2px; }

@@ -96,25 +96,27 @@
         @endif
 
         @if($thispayment->registration_user_type === 'moderator')
-            @if($canDownload)
-                <a href="{{ route('participants.card', ['id' => $thispayment->id, 'edition' => $edition->id]) }}"
-                   class="btn btn-dark btn-sm glow">
-                    <i class="fa fa-print"></i> Download Badge
-                </a>
-
-                @if(!empty($edition->material))
-                    <a href="{{ route('materials.index', ['edition'=>$edition->id, 'payment_id'=>$thispayment->id]) }}"
-                       class="btn btn-warning btn-sm glow">
-                        <i class="fa fa-print"></i> Download Materials
+            @if($edition->badge_enabled)
+                @if($canDownload)
+                    <a href="{{ route('participants.card', ['id' => $thispayment->id, 'edition' => $edition->id]) }}"
+                       class="btn btn-dark btn-sm glow">
+                        <i class="fa fa-print"></i> Download Badge
+                    </a>
+                @else
+                    <a href="#"
+                       onclick="return false;"
+                       data-toggle="tooltip"
+                       title="You must complete registration to use this button"
+                       class="btn btn-primary glow disabled">
+                        <i class="fa fa-print"></i> Badge
                     </a>
                 @endif
-            @else
-                <a href="#"
-                   onclick="return false;"
-                   data-toggle="tooltip"
-                   title="You must complete registration to use this button"
-                   class="btn btn-primary glow disabled">
-                    <i class="fa fa-print"></i> Badge
+            @endif
+
+            @if($canDownload && !empty($edition->material))
+                <a href="{{ route('materials.index', ['edition'=>$edition->id, 'payment_id'=>$thispayment->id]) }}"
+                   class="btn btn-warning btn-sm glow">
+                    <i class="fa fa-print"></i> Download Materials
                 </a>
             @endif
         @endif
