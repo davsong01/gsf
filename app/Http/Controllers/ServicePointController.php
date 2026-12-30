@@ -14,7 +14,7 @@ use App\Exports\FoodParticipantExport;
 use App\Services\HostelAllocationService;
 use App\Services\ServicePointAllocationService;
 
-class FoodController extends Controller
+class ServicePointController extends Controller
 {
     public function index(Request $request)
     {
@@ -57,16 +57,22 @@ class FoodController extends Controller
     {
         $data = $this->validate($request, [
             'name' => 'required|min:5',
-            'level' => 'required',
+            'conference_plan_id' => 'required|exists:conference_plans,id',
             'capacity' => 'required',
             'edition' => 'required',
             'field_ids' => 'nullable',
             'chapter_ids' => 'nullable'
         ]);
 
+        $plan = ConferenceEdition::findOrFail($data['edition'])
+            ->conferenceplans()
+            ->findOrFail($data['conference_plan_id']);
+
         Food::create([
             'name' => $data['name'],
-            'level' => $data['level'],
+            'conference_plan_id' => $plan->id,
+            // Keep the legacy level value for existing reports and allocation tools.
+            'level' => $plan->level,
             'capacity' => $data['capacity'],
             'conference_edition_id' => $data['edition'],
             'field_ids' => $data['field_ids'] ?? NULL,
@@ -93,7 +99,22 @@ class FoodController extends Controller
 
     public function update(Request $request, Food $food)
     {
-        $food->update($request->except('edition'));
+        $data = $this->validate($request, [
+            'name' => 'required|min:5',
+            'conference_plan_id' => 'required|exists:conference_plans,id',
+            'capacity' => 'required|integer|min:1',
+            'field_ids' => 'nullable|array',
+            'chapter_ids' => 'nullable|array',
+        ]);
+
+        $plan = ConferenceEdition::findOrFail($request->edition)
+            ->conferenceplans()
+            ->findOrFail($data['conference_plan_id']);
+
+        $food->update([
+            ...$data,
+            'level' => $plan->level,
+        ]);
         return back()->with('message', 'Update successful!');
     }
 
