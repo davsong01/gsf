@@ -49,6 +49,7 @@
                             <select name="level" id="level" class="form-control" required>
                                 <option value="">-- Select Level --</option>
                                 <option value="Participant" {{ old('level', $conferencePlan->level ?? '') == 'Participant' ? 'selected' : '' }}>Participant</option>
+                                <option value="President" {{ old('level', $conferencePlan->level ?? '') == 'President' ? 'selected' : '' }}>President</option>
                                 <option value="Moderator" {{ old('level', $conferencePlan->level ?? '') == 'Moderator' ? 'selected' : '' }}>Moderator</option>
                                 <option value="Alumni" {{ old('level', $conferencePlan->level ?? '') == 'Alumni' ? 'selected' : '' }}>Alumni</option>
                                 <option value="GSF Nec" {{ old('level', $conferencePlan->level ?? '') == 'GSF Nec' ? 'selected' : '' }}>GSF Nec</option>
