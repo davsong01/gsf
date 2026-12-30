@@ -67,17 +67,22 @@ class HostelController extends Controller
         $data = $this->validate($request, [
             'name' => 'required|min:2',
             'type' => 'required',
-            'conference_plan_id' => 'required',
-            'capacity' => 'required',
-            'conference_edition_id' => 'required',
-            'field_ids' => 'nullable',
-            'chapter_ids' => 'nullable'
+            'conference_plan_id' => 'required|exists:conference_plans,id',
+            'capacity' => 'required|integer|min:1',
+            'conference_edition_id' => 'required|exists:conference_editions,id',
+            'field_ids' => 'nullable|array',
+            'chapter_ids' => 'nullable|array'
         ]);
+
+        $plan = ConferenceEdition::findOrFail($data['conference_edition_id'])
+            ->conferenceplans()
+            ->findOrFail($data['conference_plan_id']);
 
         Hostel::create([
             'name' => $data['name'],
             'type' => $data['type'],
-            'conference_plan_id' => $data['conference_plan_id'],
+            'conference_plan_id' => $plan->id,
+            'level' => $plan->level,
             'capacity' => $data['capacity'],
             'conference_edition_id' => $data['conference_edition_id'],
             'field_ids' => $data['field_ids'] ?? NULL,
@@ -105,7 +110,25 @@ class HostelController extends Controller
 
     public function update(Request $request, Hostel $hostel)
     {
-        $hostel->update($request->except('edition_id'));
+        $data = $this->validate($request, [
+            'name' => 'required|min:2',
+            'type' => 'required',
+            'conference_plan_id' => 'required|exists:conference_plans,id',
+            'capacity' => 'required|integer|min:1',
+            'field_ids' => 'nullable|array',
+            'chapter_ids' => 'nullable|array',
+        ]);
+
+        $editionId = $request->input('edition_id', $hostel->conference_edition_id);
+        $plan = ConferenceEdition::findOrFail($editionId)
+            ->conferenceplans()
+            ->findOrFail($data['conference_plan_id']);
+
+        $hostel->update([
+            ...$data,
+            'conference_edition_id' => $editionId,
+            'level' => $plan->level,
+        ]);
         return back()->with('message', 'Update successful!');
     }
 
