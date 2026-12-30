@@ -610,7 +610,9 @@ class ConferenceManagementController extends Controller
 							'key' => $key,
 							'transaction_id' => $transaction->id,
 						],
-						['value' => $value]
+						// Empty optional inputs are converted to null by request middleware.
+						// Store an empty string so clearing a field respects the column constraint.
+						['value' => $value ?? '']
 					);
 				}
 			}
