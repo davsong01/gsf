@@ -153,6 +153,7 @@
                 <header class="member-conference-panel__head"><h2>Conference arrangements</h2><p>Allocation and registration information recorded for this conference.</p></header>
                 <div class="member-conference-panel__body member-conference-detail__facts">
                     <div class="member-conference-detail__fact"><span>Accommodation</span><strong>{{ $payment->hostel->name ?? 'Not assigned' }}</strong></div>
+                    @if($payment->hostel?->description)<div class="member-conference-detail__fact"><span>Accommodation details</span><strong>{{ $payment->hostel->description }}</strong></div>@endif
                     <div class="member-conference-detail__fact"><span>Accommodation number</span><strong>{{ $payment->hostel_allocation_number ?: 'Not assigned' }}</strong></div>
                     <div class="member-conference-detail__fact"><span>Service point</span><strong>{{ $payment->food->name ?? 'Not assigned' }}</strong></div>
                     <div class="member-conference-detail__fact"><span>Service point number</span><strong>{{ $payment->service_point_allocation_number ?: 'Not assigned' }}</strong></div>

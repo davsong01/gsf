@@ -37,6 +37,11 @@ class CriticalEmailController extends Controller
 
                 if(isset($data['allocated_hostel_data']) && !empty($data['allocated_hostel_data'])){
                     $content .= "<strong>Allocated Hostel: </strong>".$data['allocated_hostel_data']['hostel_name']."<br>
+                    ";
+                    if (!empty($data['allocated_hostel_data']['hostel_description'])) {
+                        $content .= "<strong>Hostel Details: </strong>".$data['allocated_hostel_data']['hostel_description']."<br>";
+                    }
+                    $content .= "
                     Hostel Allocation Number: ". $data['allocated_hostel_data']['hostel_allocation_number']."<br>";
                 }
 

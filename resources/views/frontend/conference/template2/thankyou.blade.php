@@ -77,6 +77,7 @@
                 @if(!empty($data['allocated_hostel_data']['hostel_name']))
                 <p>
                     <strong>Hostel Name: </strong>{{ $data['allocated_hostel_data']['hostel_name'] }} <br>
+                    @if(!empty($data['allocated_hostel_data']['hostel_description']))<strong>Hostel Details: </strong>{{ $data['allocated_hostel_data']['hostel_description'] }} <br>@endif
                     <strong>Hostel Allocation Number: </strong>{{ $data['allocated_hostel_data']['hostel_allocation_number'] }}
                 </p>
                 @else

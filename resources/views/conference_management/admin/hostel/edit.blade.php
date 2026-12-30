@@ -62,6 +62,11 @@
                                         </select>
                                     </fieldset>
 
+                                    <fieldset class="form-group">
+                                        <label for="description">Description (Optional)</label>
+                                        <textarea class="form-control" id="description" name="description" rows="4">{{ old('description', $hostel->description ?? '') }}</textarea>
+                                    </fieldset>
+
                                     <input type="hidden" name="conference_edition_id" value="{{$edition->id}}">
                                     {{-- <fieldset class="form-group">
                                         <label>Conference Plan</label>

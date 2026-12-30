@@ -22,6 +22,7 @@ class HostelAllocationService
             'hostel_allocation_number' => null,
             'hostel_allocation_type' => null,
             'hostel_name' => null,
+            'hostel_description' => null,
         ];
 
         try {
@@ -249,6 +250,7 @@ class HostelAllocationService
                     'message' => 'Hostel already assigned.',
                     'hostel_id' => $hostel->id,
                     'hostel_name' => $hostel->name,
+                    'hostel_description' => $hostel->description,
                     'hostel_allocation_type' => $allocationType,
                 ];
             }
@@ -275,6 +277,7 @@ class HostelAllocationService
                 'message' => 'Hostel allocated successfully.',
                 'hostel_id' => $hostel->id,
                 'hostel_name' => $hostel->name,
+                'hostel_description' => $hostel->description,
                 'hostel_allocation_number' => $hostelNumber,
                 'hostel_allocation_type' => $allocationType,
             ];

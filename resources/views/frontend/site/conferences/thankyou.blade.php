@@ -54,7 +54,7 @@
                     <div><span>Registration status</span><strong class="conference-receipt-status {{ $isComplete ? 'is-complete' : 'is-pending' }}">{{ $transaction->registration_status ?: $transaction->status }}</strong></div>
                     @if($transaction->transid)<div><span>Reference</span><strong>{{ $transaction->transid }}</strong></div>@endif
                     @if($transaction->amount_paid)<div><span>Amount</span><strong>₦{{ number_format((float) $transaction->total_amount, 2) }}</strong></div>@endif
-                    @if($transaction->hostel)<div><span>Accommodation</span><strong>{{ $transaction->hostel->name }}@if($transaction->hostel_allocation_number) · {{ $transaction->hostel_allocation_number }}@endif</strong></div>@endif
+                    @if($transaction->hostel)<div><span>Accommodation</span><strong>{{ $transaction->hostel->name }}@if($transaction->hostel_allocation_number) · {{ $transaction->hostel_allocation_number }}@endif</strong></div>@if($transaction->hostel->description)<div><span>Accommodation details</span><strong>{{ $transaction->hostel->description }}</strong></div>@endif @endif
                     @if($transaction->food)<div><span>Service point</span><strong>{{ $transaction->food->name }}@if($transaction->service_point_allocation_number) · {{ $transaction->service_point_allocation_number }}@endif</strong></div>@endif
                 </div>
             </div>

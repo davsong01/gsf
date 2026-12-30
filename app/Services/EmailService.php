@@ -30,7 +30,11 @@ class EmailService
 
             $allocationDetails = '';
             if (! empty($transaction->hostel_id)) {
-                $allocationDetails .= "<strong>Allocated Hostel:</strong> {$transaction->hostel->name}<br>Hostel Allocation Number: {$transaction->hostel_allocation_number}<br>";
+                $allocationDetails .= "<strong>Allocated Hostel:</strong> {$transaction->hostel->name}<br>";
+                if ($transaction->hostel->description) {
+                    $allocationDetails .= "<strong>Hostel Details:</strong> {$transaction->hostel->description}<br>";
+                }
+                $allocationDetails .= "Hostel Allocation Number: {$transaction->hostel_allocation_number}<br>";
             }
             if (! empty($transaction->food_id)) {
                 $allocationDetails .= "<br><strong>Allocated Service Point:</strong> {$transaction->food->name}<br>Service Point Allocation Number: {$transaction->service_point_allocation_number}<br><br>";

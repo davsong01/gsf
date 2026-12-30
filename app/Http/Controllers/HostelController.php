@@ -70,6 +70,7 @@ class HostelController extends Controller
             'conference_plan_id' => 'required|exists:conference_plans,id',
             'capacity' => 'required|integer|min:1',
             'conference_edition_id' => 'required|exists:conference_editions,id',
+            'description' => 'nullable|string',
             'field_ids' => 'nullable|array',
             'chapter_ids' => 'nullable|array'
         ]);
@@ -85,6 +86,7 @@ class HostelController extends Controller
             'level' => $plan->level,
             'capacity' => $data['capacity'],
             'conference_edition_id' => $data['conference_edition_id'],
+            'description' => $data['description'] ?? null,
             'field_ids' => $data['field_ids'] ?? NULL,
             'chapter_ids' => $data['chapter_ids'] ?? NULL,
         ]);
@@ -115,6 +117,7 @@ class HostelController extends Controller
             'type' => 'required',
             'conference_plan_id' => 'required|exists:conference_plans,id',
             'capacity' => 'required|integer|min:1',
+            'description' => 'nullable|string',
             'field_ids' => 'nullable|array',
             'chapter_ids' => 'nullable|array',
         ]);
@@ -128,6 +131,7 @@ class HostelController extends Controller
             ...$data,
             'conference_edition_id' => $editionId,
             'level' => $plan->level,
+            'description' => $data['description'] ?? null,
         ]);
         return back()->with('message', 'Update successful!');
     }

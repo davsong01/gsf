@@ -50,6 +50,7 @@
                     @if(!empty($transaction->hostel_id))
                         <hr class="border-light">
                         <p><strong>Hostel:</strong> {{ $transaction->hostel->name }}</p>
+                        @if($transaction->hostel->description)<p><strong>Hostel Details:</strong> {{ $transaction->hostel->description }}</p>@endif
                         <p><strong>Hostel Allocation Number:</strong> {{ $transaction->hostel_allocation_number }}</p>
                     @endif
 
