@@ -85,7 +85,7 @@ $(document).ready(function () {
 {{-- <script src="{{ asset('app-assets/js/scripts/editors/editor-quill.js') }}"></script> --}}
 <!-- END: Page JS-->
 <!-- END: Footer-->
-@if(auth()->check() && auth()->user()->role == 1)
+@if(auth()->guard()->getName() === 'web' && auth('web')->check() && (int) auth('web')->user()->getAttribute('role') === 1)
     <link rel="stylesheet" href="{{ asset('app-assets/css/admin-table-actions.css') }}?v={{ filemtime(public_path('app-assets/css/admin-table-actions.css')) }}">
     <script src="{{ asset('app-assets/js/scripts/ui/admin-table-actions.js') }}?v={{ filemtime(public_path('app-assets/js/scripts/ui/admin-table-actions.js')) }}"></script>
 @endif
