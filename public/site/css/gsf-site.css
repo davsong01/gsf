@@ -1085,6 +1085,7 @@ button { color: inherit; }
 .campus-need-card > strong { color: var(--blue); font-size: 13px; }
 .campus-needs-account { margin-top: 14px; }
 .campus-needs-account dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.campus-needs-account dl + dl { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .campus-needs-account dl div { min-width: 0; }
 .campus-needs-account dt { color: var(--ink-soft); font-size: 11px; }
 .campus-needs-account dd { margin: 3px 0 0; font-weight: 700; overflow-wrap: anywhere; }

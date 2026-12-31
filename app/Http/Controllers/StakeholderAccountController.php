@@ -19,6 +19,7 @@ use App\Services\AppraisalService;
 use App\Services\FileUploadService;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -358,9 +359,32 @@ class StakeholderAccountController extends Controller
         return redirect(route('stakeholders.users.index'));
 	}
 
+    public function chapterIndex()
+    {
+        $user = Auth::guard('stakeholder')->user();
+        abort_unless($user && $user->zone_id && in_array((int) $user->role_id, zoneStakeholders(), true), 403);
+
+        $chapters = Chapter::actualCampus()
+            ->where('zone_id', $user->zone_id)
+            ->with(['zone', 'field', 'stakeholder'])
+            ->withCount([
+                'users as members_count' => function ($query) {
+                    $query->where('status', 'active')->where('role', '<>', 1)->where('is_graduated', 0);
+                },
+                'users as alumni_count' => function ($query) {
+                    $query->where('status', 'active')->where('role', '<>', 1)->where('is_graduated', 1);
+                },
+            ])
+            ->orderBy('name')
+            ->get();
+
+        return view('stakeholder.chapters.index', compact('chapters', 'user'));
+    }
+
     public function chapterEdit(Chapter $chapter)
     {
-        if($chapter->id != auth()->guard('stakeholder')->user()->chapter_id){
+        $user = Auth::guard('stakeholder')->user();
+        if (!$this->stakeholderCanManageChapter($user, $chapter)) {
             $this->logStakeholderAccessDenied(request(), 'chapter edit denied: stakeholder attempted to access another chapter', [
                 'target_chapter_id' => $chapter->id ?? null,
             ]);
@@ -381,7 +405,8 @@ class StakeholderAccountController extends Controller
      */
     public function chapterUpdate(Request $request, Chapter $chapter)
     {
-        if ($chapter->id != auth()->guard('stakeholder')->user()->chapter_id) {
+        $user = Auth::guard('stakeholder')->user();
+        if (!$this->stakeholderCanManageChapter($user, $chapter)) {
             $this->logStakeholderAccessDenied($request, 'chapter update denied: stakeholder attempted to update another chapter', [
                 'target_chapter_id' => $chapter->id,
             ]);
@@ -392,20 +417,69 @@ class StakeholderAccountController extends Controller
         if ($request->has('slug')) {
             $request->merge(['slug' => Str::lower(trim((string) $request->input('slug')))]);
         }
-        $request->validate([
+        $validated = $request->validate([
             'slug' => ['sometimes', 'required', 'alpha_dash', 'max:255', Rule::unique('chapters', 'slug')->ignore($chapter->id)],
-            'fellowship_bank_name' => ['nullable', 'string', 'max:120'],
-            'fellowship_account_name' => ['nullable', 'string', 'max:160'],
-            'fellowship_account_number' => ['nullable', 'string', 'max:40'],
+            'accounts' => ['nullable', 'array'],
+            'accounts.*' => ['array'],
+            'accounts.*.bank_name' => ['nullable', 'string', 'max:120'],
+            'accounts.*.account_name' => ['nullable', 'string', 'max:160'],
+            'accounts.*.account_number' => ['nullable', 'string', 'max:40'],
         ]);
+
+        $accounts = collect($validated['accounts'] ?? [])
+            ->map(function ($account) {
+                return [
+                    'bank_name' => trim((string) ($account['bank_name'] ?? '')),
+                    'account_name' => trim((string) ($account['account_name'] ?? '')),
+                    'account_number' => trim((string) ($account['account_number'] ?? '')),
+                ];
+            })
+            ->filter(fn ($account) => collect($account)->contains(fn ($value) => $value !== ''))
+            ->values();
+
+        foreach ($accounts as $index => $account) {
+            foreach (['bank_name', 'account_name', 'account_number'] as $field) {
+                if ($account[$field] === '') {
+                    return back()
+                        ->withErrors(["accounts.{$index}.{$field}" => 'Complete all three fields for each account, or remove the empty account row.'])
+                        ->withInput();
+                }
+            }
+        }
 
         if($request->has('chapter_banner')){
             $request['banner'] = $this->uploadImage($request->chapter_banner, 'main/images/chapters');
         }
 
-        $chapter->update($request->except('chapter_banner','name'));
+        DB::transaction(function () use ($chapter, $request, $accounts) {
+            $chapter->update($request->except('chapter_banner', 'name', 'accounts'));
+            $chapter->update([
+                'fellowship_bank_name' => null,
+                'fellowship_account_name' => null,
+                'fellowship_account_number' => null,
+            ]);
+            $chapter->fellowshipAccounts()->delete();
+            $chapter->fellowshipAccounts()->createMany(
+                $accounts->map(fn ($account, $index) => $account + ['sort_order' => $index])->all()
+            );
+        });
 
         return redirect()->back()->with('message', 'Update successful');
+    }
+
+    private function stakeholderCanManageChapter($user, Chapter $chapter): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        $isChapterRepresentative = in_array((int) $user->role_id, chapterStakeholders(), true)
+            && (int) $chapter->id === (int) $user->chapter_id;
+        $isZonalPastor = in_array((int) $user->role_id, zoneStakeholders(), true)
+            && $user->zone_id
+            && (int) $chapter->zone_id === (int) $user->zone_id;
+
+        return $isChapterRepresentative || $isZonalPastor;
     }
 
     public function memberUpdate(Request $request, User $user){

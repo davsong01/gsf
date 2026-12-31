@@ -76,6 +76,11 @@ class Chapter extends Model
         return $this->hasMany(ChapterNeed::class)->latest();
     }
 
+    public function fellowshipAccounts()
+    {
+        return $this->hasMany(ChapterFellowshipAccount::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function members()
     {
         return User::where('chapter_id', $this->id)->where('is_graduated', 0)->where('role', '<>', 1)->latest()->get();

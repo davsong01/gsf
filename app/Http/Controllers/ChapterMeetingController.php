@@ -50,7 +50,16 @@ class ChapterMeetingController extends Controller
     private function authorizeChapter(Request $request, Chapter $chapter): void
     {
         if ($request->routeIs('stakeholders.chapters.meetings.*')) {
-            abort_unless((int) auth('stakeholder')->user()?->chapter_id === $chapter->id, 403);
+            $user = auth('stakeholder')->user();
+            $isChapterRepresentative = $user
+                && in_array((int) $user->role_id, chapterStakeholders(), true)
+                && (int) $user->chapter_id === (int) $chapter->id;
+            $isZonalPastor = $user
+                && in_array((int) $user->role_id, zoneStakeholders(), true)
+                && $user->zone_id
+                && (int) $user->zone_id === (int) $chapter->zone_id;
+
+            abort_unless($isChapterRepresentative || $isZonalPastor, 403);
             return;
         }
 

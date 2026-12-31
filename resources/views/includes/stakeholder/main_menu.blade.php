@@ -55,6 +55,14 @@
                         <span class="menu-title" data-i18n="User">Monthly Reports</span>
                     </a>
                 </li>
+                @if(in_array((int) $user->role_id, zoneStakeholders(), true))
+                    <li class="nav-item {{ Str::startsWith($currentRoute, 'stakeholders.chapters.') ? 'active' : '' }}">
+                        <a href="{{ route('stakeholders.chapters.index') }}">
+                            <i class="fa fa-university" aria-hidden="true"></i>
+                            <span class="menu-title" data-i18n="User">My Chapters</span>
+                        </a>
+                    </li>
+                @endif
                 <li class="nav-item has-sub {{ Str::startsWith($currentRoute, 'stakeholders.award.') ? 'open is_shown' : '' }}">
                     <a href="#">
                         <i class="fa fa-graduation-cap" aria-hidden="true"></i>

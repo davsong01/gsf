@@ -886,6 +886,7 @@ Route::prefix('stakeholders')->as('stakeholders.')->group(function () {
             Route::get('alumni/{user}/edit', 'memberEdit')->name('alumni.edit');
             Route::patch('alumni/{user}', 'memberUpdate')->name('alumni.update');
 
+            Route::get('chapters', 'chapterIndex')->name('chapters.index');
             Route::get('chapters/{chapter}/edit', 'chapterEdit')->name('chapters.edit');
             Route::put('chapters/{chapter}', 'chapterUpdate')->name('chapters.update');
             Route::post('chapters/{chapter}/meetings', [ChapterMeetingController::class, 'store'])->name('chapters.meetings.store');

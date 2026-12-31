@@ -113,7 +113,7 @@
             </section>
 
             @php($activeCampusNeeds = $chapter->needs->where('is_active', true))
-            @if($activeCampusNeeds->isNotEmpty() || (filled($chapter->fellowship_bank_name) && filled($chapter->fellowship_account_name) && filled($chapter->fellowship_account_number)))
+            @if($activeCampusNeeds->isNotEmpty() || $chapter->fellowshipAccounts->isNotEmpty())
                 <section class="campus-needs-section" aria-labelledby="campus-needs-heading">
                     <div class="campus-section-heading"><div><div class="eyebrow"><span></span> Support the fellowship</div><h2 id="campus-needs-heading">Campus needs.</h2></div></div>
                     @if($activeCampusNeeds->isNotEmpty())
@@ -123,8 +123,17 @@
                             @endforeach
                         </div>
                     @endif
-                    @if(filled($chapter->fellowship_bank_name) && filled($chapter->fellowship_account_name) && filled($chapter->fellowship_account_number))
-                        <div class="campus-needs-account"><h3>Fellowship account details</h3><dl><div><dt>Bank</dt><dd>{{ $chapter->fellowship_bank_name }}</dd></div><div><dt>Account name</dt><dd>{{ $chapter->fellowship_account_name }}</dd></div><div><dt>Account number</dt><dd>{{ $chapter->fellowship_account_number }}</dd></div></dl></div>
+                    @if($chapter->fellowshipAccounts->isNotEmpty())
+                        <div class="campus-needs-account">
+                            <h3>Fellowship account details</h3>
+                            @foreach($chapter->fellowshipAccounts as $account)
+                                <dl>
+                                    <div><dt>Bank</dt><dd>{{ $account->bank_name }}</dd></div>
+                                    <div><dt>Account name</dt><dd>{{ $account->account_name }}</dd></div>
+                                    <div><dt>Account number</dt><dd>{{ $account->account_number }}</dd></div>
+                                </dl>
+                            @endforeach
+                        </div>
                     @endif
                 </section>
             @endif

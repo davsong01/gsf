@@ -11,6 +11,8 @@
     .stakeholder-chapter-banner__preview { display: block; flex: 0 0 auto; width: 170px; height: 104px; max-width: 40%; object-fit: cover; border: 1px solid #e2e9f0; border-radius: 10px; }
     .stakeholder-chapter-banner__upload { flex: 1; min-width: 0; }
     .stakeholder-chapter-banner__upload small { display: block; margin-bottom: 9px; color: #78889c; font-size: 11px; }
+    .fellowship-account-row { position:relative; margin:0 0 12px; padding:16px; border:1px solid #e2e9f0; border-radius:10px; background:#f9fbfd; }
+    .fellowship-account-row__remove { position:absolute; top:10px; right:10px; }
     @media (max-width: 767.98px) {
         .stakeholder-chapter-banner { align-items: flex-start; flex-direction: column; }
         .stakeholder-chapter-banner__preview { width: 100%; max-width: 100%; height: 150px; }
@@ -18,6 +20,22 @@
 </style>
 @endsection
 @section('content')
+@php
+    $accountRows = old('accounts');
+    if (!is_array($accountRows)) {
+        $accountRows = isset($chapter)
+            ? $chapter->fellowshipAccounts->map(fn ($account) => [
+                'bank_name' => $account->bank_name,
+                'account_name' => $account->account_name,
+                'account_number' => $account->account_number,
+            ])->all()
+            : [];
+    }
+    if (!$accountRows) {
+        $accountRows = [['bank_name' => '', 'account_name' => '', 'account_number' => '']];
+    }
+    $accountRows = array_values($accountRows);
+@endphp
 <script src="https://cdn.ckeditor.com/4.16.0/standard/ckeditor.js"></script>
 <div class="content-body">
     <section id="basic-input">
@@ -89,19 +107,38 @@
                                             <input type="text" class="form-control" id="twitter" name="twitter" value="{{ old('twitter', $chapter->twitter ?? '') }}" placeholder="Enter Twitter link">
                                         </fieldset>
 
-                                        <div class="col-12 mt-1 mb-1"><hr><h4>Fellowship account details</h4><p class="text-muted">These details appear on the campus needs section to help supporters contribute.</p></div>
-                                        <fieldset class="form-group col-md-4">
-                                            <label for="fellowship_bank_name">Bank name</label>
-                                            <input type="text" class="form-control" id="fellowship_bank_name" name="fellowship_bank_name" value="{{ old('fellowship_bank_name', $chapter->fellowship_bank_name ?? '') }}" maxlength="120">
-                                        </fieldset>
-                                        <fieldset class="form-group col-md-4">
-                                            <label for="fellowship_account_name">Account name</label>
-                                            <input type="text" class="form-control" id="fellowship_account_name" name="fellowship_account_name" value="{{ old('fellowship_account_name', $chapter->fellowship_account_name ?? '') }}" maxlength="160">
-                                        </fieldset>
-                                        <fieldset class="form-group col-md-4">
-                                            <label for="fellowship_account_number">Account number</label>
-                                            <input type="text" inputmode="numeric" class="form-control" id="fellowship_account_number" name="fellowship_account_number" value="{{ old('fellowship_account_number', $chapter->fellowship_account_number ?? '') }}" maxlength="40">
-                                        </fieldset>
+                                        <div class="col-12 mt-1 mb-1">
+                                            <hr>
+                                            <h4>Fellowship account details</h4>
+                                            <p class="text-muted">Add each account you want displayed in the campus needs section.</p>
+                                        </div>
+                                        <div class="col-12" id="fellowship-account-list">
+                                            @foreach($accountRows as $index => $account)
+                                                <div class="row fellowship-account-row">
+                                                    <div class="col-md-4">
+                                                        <label for="account-bank-{{ $index }}">Bank name</label>
+                                                        <input type="text" class="form-control" id="account-bank-{{ $index }}" name="accounts[{{ $index }}][bank_name]" value="{{ $account['bank_name'] ?? '' }}" maxlength="120">
+                                                        @error("accounts.$index.bank_name")<small class="text-danger">{{ $message }}</small>@enderror
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label for="account-name-{{ $index }}">Account name</label>
+                                                        <input type="text" class="form-control" id="account-name-{{ $index }}" name="accounts[{{ $index }}][account_name]" value="{{ $account['account_name'] ?? '' }}" maxlength="160">
+                                                        @error("accounts.$index.account_name")<small class="text-danger">{{ $message }}</small>@enderror
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label for="account-number-{{ $index }}">Account number</label>
+                                                        <input type="text" inputmode="numeric" class="form-control" id="account-number-{{ $index }}" name="accounts[{{ $index }}][account_number]" value="{{ $account['account_number'] ?? '' }}" maxlength="40">
+                                                        @error("accounts.$index.account_number")<small class="text-danger">{{ $message }}</small>@enderror
+                                                    </div>
+                                                    <div class="col-12 text-right mt-2">
+                                                        <button type="button" class="btn btn-outline-danger btn-sm remove-fellowship-account"><i class="fa fa-trash mr-25" aria-hidden="true"></i>Remove account</button>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <div class="col-12 mb-1">
+                                            <button type="button" class="btn btn-outline-primary btn-sm" id="add-fellowship-account"><i class="fa fa-plus mr-25" aria-hidden="true"></i>Add another account</button>
+                                        </div>
 
                                         {{-- About --}}
                                         <fieldset class="form-group col-12">
@@ -150,5 +187,39 @@
 
 <script>
     CKEDITOR.replace('about');
+
+    (() => {
+        const accountList = document.getElementById('fellowship-account-list');
+        const addAccountButton = document.getElementById('add-fellowship-account');
+        let nextAccountIndex = {{ count($accountRows) }};
+
+        addAccountButton.addEventListener('click', () => {
+            const index = nextAccountIndex++;
+            const row = document.createElement('div');
+            row.className = 'row fellowship-account-row';
+            row.innerHTML = `
+                <div class="col-md-4">
+                    <label for="account-bank-${index}">Bank name</label>
+                    <input type="text" class="form-control" id="account-bank-${index}" name="accounts[${index}][bank_name]" maxlength="120">
+                </div>
+                <div class="col-md-4">
+                    <label for="account-name-${index}">Account name</label>
+                    <input type="text" class="form-control" id="account-name-${index}" name="accounts[${index}][account_name]" maxlength="160">
+                </div>
+                <div class="col-md-4">
+                    <label for="account-number-${index}">Account number</label>
+                    <input type="text" inputmode="numeric" class="form-control" id="account-number-${index}" name="accounts[${index}][account_number]" maxlength="40">
+                </div>
+                <div class="col-12 text-right mt-2">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-fellowship-account"><i class="fa fa-trash mr-25" aria-hidden="true"></i>Remove account</button>
+                </div>`;
+            accountList.appendChild(row);
+        });
+
+        accountList.addEventListener('click', (event) => {
+            const removeButton = event.target.closest('.remove-fellowship-account');
+            if (removeButton) removeButton.closest('.fellowship-account-row').remove();
+        });
+    })();
 </script>
 @endsection
